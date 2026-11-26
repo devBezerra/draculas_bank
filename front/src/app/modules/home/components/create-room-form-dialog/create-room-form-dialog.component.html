@@ -1,0 +1,31 @@
+<dialog #modal class="modal">
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">Crie um nome para sala</h3>
+
+    <div class="modal-action">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="w-full space-y-5">
+        <input
+          type="text"
+          placeholder="Nome da sala"
+          formControlName="name"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-sky-500"
+        />
+
+        <input
+          type="password"
+          placeholder="Senha"
+          formControlName="password"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 pr-12 text-white outline-none transition-colors focus:border-sky-500"
+          maxlength="4"
+        />
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-primary py-3 font-semibold text-white"
+        >
+          Criar sala
+        </button>
+      </form>
+    </div>
+  </div>
+</dialog>

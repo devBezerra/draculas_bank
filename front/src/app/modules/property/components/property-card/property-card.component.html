@@ -1,0 +1,112 @@
+<div class="flex flex-col gap-3 pt-2">
+  <!-- Valor de compra -->
+  <div class="flex items-center justify-between">
+    <span class="text-xs font-medium text-base-content/60">
+      Valor de compra
+    </span>
+
+    <strong class="text-sm font-bold text-primary">
+      {{ formatCurrency(property.buy_value) }}
+    </strong>
+  </div>
+
+  <!-- Aluguéis -->
+  @if (property.type === "LOT" && rentRows.length > 0) {
+    <div class="border-t border-base-300 pt-3">
+      <p
+        class="mb-2 text-xs font-bold uppercase tracking-wide text-base-content/60"
+      >
+        Aluguéis
+      </p>
+
+      <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+        @for (row of rentRows; track row.label) {
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="text-xs"
+              [class.font-bold]="row.label === 'Aluguel'"
+              [class.text-base-content-60]="row.label !== 'Aluguel'"
+            >
+              {{ row.label }}
+            </span>
+
+            <strong
+              class="text-xs"
+              [class.text-primary]="row.label === 'Aluguel'"
+            >
+              {{ formatCurrency(row.value) }}
+            </strong>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Construções -->
+  @if (
+    property.type === "LOT" &&
+    (property.build_house_value !== null || property.build_hotel_value !== null)
+  ) {
+    <div class="border-t border-base-300 pt-3">
+      <p
+        class="mb-2 text-xs font-bold uppercase tracking-wide text-base-content/60"
+      >
+        Construções
+      </p>
+
+      <div class="grid grid-cols-2 gap-2">
+        @if (property.build_house_value !== null) {
+          <div class="rounded-lg bg-base-200 p-2">
+            <p class="text-[10px] text-base-content/50">Casa</p>
+            <strong class="text-xs text-base-content">
+              {{ formatCurrency(property.build_house_value) }}
+            </strong>
+          </div>
+        }
+
+        @if (property.build_hotel_value !== null) {
+          <div class="rounded-lg bg-base-200 p-2">
+            <p class="text-[10px] text-base-content/50">Hotel</p>
+            <strong class="text-xs text-base-content">
+              {{ formatCurrency(property.build_hotel_value) }}
+            </strong>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Hipoteca -->
+  @if (
+    property.type === "LOT" &&
+    (property.hypothec_value !== null || property.pay_hypothec_value !== null)
+  ) {
+    <div class="border-t border-base-300 pt-3">
+      <p
+        class="mb-2 text-xs font-bold uppercase tracking-wide text-base-content/60"
+      >
+        Hipoteca
+      </p>
+
+      <div class="grid grid-cols-2 gap-2">
+        @if (property.hypothec_value !== null) {
+          <div class="rounded-lg bg-error/10 p-2">
+            <p class="text-[10px] text-base-content/50">Hipotecar</p>
+            <strong class="text-xs text-error">
+              {{ formatCurrency(property.hypothec_value) }}
+            </strong>
+          </div>
+        }
+
+        @if (property.pay_hypothec_value !== null) {
+          <div class="rounded-lg bg-success/10 p-2">
+            <p class="text-[10px] text-base-content/50">Resgatar</p>
+            <strong class="text-xs text-success">
+              {{ formatCurrency(property.pay_hypothec_value) }}
+            </strong>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

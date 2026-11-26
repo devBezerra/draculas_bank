@@ -1,0 +1,121 @@
+<div class="min-h-screen bg-base-200 px-4 py-6">
+  <div class="mx-auto w-full max-w-lg">
+    <div class="mb-8 flex items-center gap-4">
+      <sb-back-arrow [path]="'/game/' + roomId + '/transfers'" />
+
+      <div>
+        <h1 class="text-2xl font-bold text-base-content">Nova transferência</h1>
+        <p class="text-sm text-base-content/60">
+          Preencha os dados da movimentação
+        </p>
+      </div>
+    </div>
+
+    <form
+      [formGroup]="form"
+      class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-lg"
+    >
+      <div class="mb-5">
+        <label
+          for="description"
+          class="mb-2 block text-sm font-semibold text-base-content"
+        >
+          Motivo
+        </label>
+
+        <select
+          id="description"
+          formControlName="description"
+          class="select select-bordered w-full bg-base-200"
+        >
+          <option value="" disabled>Selecione o motivo</option>
+
+          @for (reason of reasons; track reason.value) {
+            <option [value]="reason.value">
+              {{ reason.label }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="mb-5">
+        <label
+          for="amount"
+          class="mb-2 block text-sm font-semibold text-base-content"
+        >
+          Valor
+        </label>
+
+        <div class="relative">
+          <span
+            class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-base-content/50"
+          >
+            $
+          </span>
+
+          <input
+            id="amount"
+            type="number"
+            inputmode="numeric"
+            step="1"
+            min="1"
+            formControlName="amount"
+            placeholder="0"
+            class="input input-bordered w-full bg-base-200 pl-9"
+          />
+        </div>
+      </div>
+
+      <div class="mb-8">
+        <label
+          for="receiver"
+          class="mb-2 block text-sm font-semibold text-base-content"
+        >
+          Destinatário
+        </label>
+
+        <select
+          id="receiver"
+          formControlName="receiverId"
+          class="select select-bordered w-full bg-base-200"
+          [disabled]="!form.controls.description.value"
+        >
+          <option value="" disabled>Selecione o destinatário</option>
+
+          @for (
+            recipient of filteredRecipients;
+            track recipient.type + recipient.id
+          ) {
+            <option [value]="recipient.id ?? 'bank'">
+              {{ recipient.name }}
+            </option>
+          }
+        </select>
+
+        @if (!form.controls.description.value) {
+          <p class="mt-2 text-xs text-base-content/50">
+            Selecione primeiro o motivo da transferência
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="button"
+          class="btn btn-primary flex-1 py-3 font-semibold text-white"
+          (click)="continue()"
+        >
+          Continuar
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost flex-1 border border-base-300 py-3 font-semibold"
+          (click)="back()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

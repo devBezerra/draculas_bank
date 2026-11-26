@@ -1,0 +1,71 @@
+<dialog #modal class="modal">
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">Crie seu jogador</h3>
+
+    <div class="modal-action">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="w-full space-y-5">
+        <input
+          type="text"
+          placeholder="Seu nome"
+          formControlName="name"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-sky-500"
+        />
+
+        <div class="relative w-full">
+          <input
+            [type]="passwordInput ? 'password' : 'number'"
+            placeholder="Senha (apenas números)"
+            formControlName="password"
+            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 pr-12 text-white outline-none transition-colors focus:border-sky-500"
+            maxlength="4"
+          />
+
+          <button
+            type="button"
+            (click)="passwordInput = !passwordInput"
+            class="absolute inset-y-0 right-0 flex items-center justify-center px-4 text-slate-400 transition-colors hover:text-sky-400"
+            aria-label="Alternar visibilidade da senha"
+          >
+            @if (passwordInput) {
+              <img
+                src="assets/eye-slash.svg"
+                alt=""
+                class="h-5 w-5 object-contain"
+              />
+            } @else {
+              <img src="assets/eye.svg" alt="" class="h-5 w-5 object-contain" />
+            }
+          </button>
+        </div>
+
+        <select
+          id="pawn"
+          formControlName="pawn"
+          class="select select-bordered w-full bg-slate-950"
+        >
+          <option value="" disabled>Selecione seu peão</option>
+
+          @for (pawn of pawnsOptions; track pawn.value) {
+            <option [value]="pawn.value">
+              {{ pawn.option }}
+            </option>
+          }
+        </select>
+
+        <input
+          type="number"
+          placeholder="Número da Sala"
+          formControlName="roomId"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-sky-500"
+        />
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-primary py-3 font-semibold text-white"
+        >
+          Criar Jogador
+        </button>
+      </form>
+    </div>
+  </div>
+</dialog>

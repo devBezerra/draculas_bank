@@ -1,0 +1,5 @@
+<section class="grid grid-cols-4 gap-4">
+  @for (shortcut of shortcuts; track shortcut.description) {
+    <sb-shortcut-button [shortcut]="shortcut" class="w-full" />
+  }
+</section>

@@ -1,0 +1,133 @@
+<main class="min-h-screen bg-base-200 px-4 py-6">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <header class="flex items-center justify-between">
+      <div class="pl-4 mb-4">
+        <p class="text-sm opacity-60">Bem-vindo de volta,</p>
+        @if (!player) {
+          <div class="skeleton h-6 w-32"></div>
+        } @else {
+          <h1 class="text-2xl font-bold">Olá, {{ player.name }}!</h1>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-circle btn-ghost"
+          aria-label="Notificações"
+        >
+          <img src="../../../assets/icons/bell.svg" alt="" class="h-6 w-6" />
+        </button>
+
+        <details class="dropdown dropdown-end">
+          <summary class="btn m-1">
+            <img src="../../../assets/icons/menu.svg" alt="" class="h-6 w-6" />
+          </summary>
+
+          <ul
+            class="menu dropdown-content absolute right-0 top-full z-50 mt-2 w-52 rounded-box bg-base-100 p-2 shadow-lg"
+          >
+            @if (!player) {
+              <li class="skeleton h-6 w-32"></li>
+            } @else {
+              <li>
+                <label
+                  class="flex cursor-pointer items-center justify-between gap-3"
+                >
+                  Senha Desabilitada
+                  <input
+                    type="checkbox"
+                    [checked]="player.disabledPassword"
+                    (change)="onDisabledPasswordChange($event)"
+                    class="toggle toggle-primary"
+                  />
+                </label>
+              </li>
+            }
+          </ul>
+        </details>
+      </div>
+    </header>
+
+    <section class="card bg-base-100 shadow-md">
+      <div class="card-body gap-4">
+        <div class="flex items-center justify-between">
+          <span class="text-sm opacity-70"> Saldo disponível </span>
+
+          <img src="../../../assets/icons/wallet.svg" alt="" class="h-6 w-6" />
+        </div>
+
+        @if (!player) {
+          <div class="skeleton h-6 w-32"></div>
+        } @else {
+          <h2 class="text-3xl font-bold text-primary">
+            R$ {{ player.cash }},00
+          </h2>
+        }
+
+        <p class="text-xs opacity-50">Seu saldo atual na sala</p>
+      </div>
+    </section>
+
+    <button
+      type="button"
+      class="card bg-base-100 text-left shadow-md transition hover:shadow-lg"
+      [routerLink]="path"
+    >
+      <div class="card-body flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary"
+          >
+            <img
+              src="../../../assets/icons/money-chart.svg"
+              alt=""
+              class="h-6 w-6"
+            />
+          </div>
+
+          <div>
+            <h3 class="font-bold">Histórico</h3>
+            <p class="text-xs opacity-60">
+              Consulte suas últimas movimentações
+            </p>
+          </div>
+        </div>
+
+        <img
+          src="../../../assets/icons/right-arrow.svg"
+          alt=""
+          class="h-5 w-5 shrink-0"
+        />
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="card bg-base-100 text-left shadow-md transition hover:shadow-lg"
+    >
+      <div class="card-body flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary"
+          >
+            <img src="../../assets/icons/house.svg" alt="" class="h-6 w-6" />
+          </div>
+
+          <div>
+            <h3 class="font-bold">Minhas propriedades</h3>
+            <p class="text-xs opacity-60">Visualize e gerencie seus imóveis</p>
+          </div>
+        </div>
+
+        <img
+          src="../../../assets/icons/right-arrow.svg"
+          alt=""
+          class="h-5 w-5 shrink-0"
+        />
+      </div>
+    </button>
+
+    <sb-shortcut-menu />
+  </div>
+</main>

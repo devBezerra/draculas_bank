@@ -1,0 +1,98 @@
+<div class="min-h-screen bg-base-200 px-4 py-6">
+  <div class="mx-auto w-full max-w-lg">
+    <div class="mb-8 flex items-center gap-4">
+      <sb-back-arrow [path]="'/game/' + roomId" />
+
+      <div>
+        <h1 class="text-2xl font-bold text-base-content">Histórico</h1>
+        <p class="text-sm text-base-content/60">
+          Todo o seu histórico de movimentação
+        </p>
+      </div>
+    </div>
+
+    <section>
+      <div
+        class="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-md"
+      >
+        @for (transaction of transactions; track transaction.id) {
+          <div
+            class="flex items-center gap-3 border-b border-base-300 px-4 py-4 last:border-b-0"
+          >
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center">
+              @if (transaction.receiver?.id === playerService.player()?.id) {
+                <img
+                  src="../../../assets/icons/coin-receive.svg"
+                  alt="Entrada"
+                  class="h-6 w-6"
+                />
+              } @else {
+                <img src="../../../assets/icons/coin-send.svg" alt="Saída" class="h-6 w-6" />
+              }
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <span class="text-sm font-semibold text-base-content">
+                  {{ getReasonLabel(transaction.description) }}
+                </span>
+
+                <span
+                  class="shrink-0 text-lg font-bold"
+                  [class.text-success]="
+                    transaction.receiver?.id === playerService.player()?.id
+                  "
+                  [class.text-error]="
+                    transaction.receiver?.id !== playerService.player()?.id
+                  "
+                >
+                  R$ {{ transaction.amount }},00
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-3">
+                <span class="truncate text-xs text-base-content/60">
+                  {{
+                    transaction.receiver?.id === playerService.player()?.id
+                      ? transaction.sender.name
+                      : (transaction.receiver?.name ?? "Banco")
+                  }}
+                </span>
+
+                <span class="shrink-0 text-xs text-base-content/50">
+                  {{ transaction.completedAt | date: "dd/MM/yy HH:mm" }}
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (loading) {
+          <div class="flex justify-center py-5">
+            <span
+              class="loading loading-spinner loading-md text-primary"
+            ></span>
+          </div>
+        }
+
+        <div #scrollTrigger class="h-1"></div>
+
+        @if (!hasMore && transactions.length > 0) {
+          <div class="py-4 text-center">
+            <span class="text-xs text-base-content/40">
+              Você chegou ao final do histórico
+            </span>
+          </div>
+        }
+
+        @if (!loading && transactions.length === 0) {
+          <div class="px-4 py-10 text-center">
+            <p class="text-sm text-base-content/50">
+              Nenhuma movimentação encontrada.
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

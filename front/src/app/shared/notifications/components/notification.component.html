@@ -1,0 +1,25 @@
+<div class="toast toast-top toast-end z-[9999]">
+  @for (
+    notification of notificationService.notifications();
+    track notification.id
+  ) {
+    <div
+      class="alert shadow-lg"
+      [class.!bg-emerald-800]="notification.type === 'success'"
+      [class.alert-error]="notification.type === 'error'"
+      [class.alert-warning]="notification.type === 'warning'"
+      [class.alert-info]="notification.type === 'info'"
+    >
+      <span class="font-bold text-white">{{ notification.message }}</span>
+
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs"
+        aria-label="Fechar notificação"
+        (click)="notificationService.dismiss(notification.id)"
+      >
+        ✕
+      </button>
+    </div>
+  }
+</div>

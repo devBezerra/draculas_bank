@@ -1,0 +1,518 @@
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+
+import {
+  DataSource,
+  EntityManager,
+  FindOptionsWhere,
+  Repository,
+} from 'typeorm';
+
+import { Player } from '../player/entities/player.entity';
+
+import { CreateTransferDto } from './dtos/create-transfer.dto';
+
+import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
+import { Transaction } from './entities/transaction.entity';
+import { TransactionStatus, TransactionType } from './enums/transaction.enum';
+import { CreateChargeDto } from './dtos/create-charge.dto';
+import { AuthenticatedUserInterface } from 'src/auth/interfaces/authenticated-request.interface';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IBaseReturnPaginatedRoute } from 'src/shared/interfaces/base-paginated-response.interface';
+
+@Injectable()
+export class TransactionService {
+  constructor(
+    @InjectRepository(Transaction)
+    protected readonly repository: Repository<Transaction>,
+
+    @InjectRepository(Player)
+    protected readonly playerRepository: Repository<Player>,
+
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async createTransfer(
+    user: AuthenticatedUserInterface,
+    dto: CreateTransferDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+      const receiverId = dto.receiverId ?? null;
+
+      if (role === 'HOST' && receiverId === null) {
+        throw new BadRequestException(
+          'O banco precisa informar um jogador destinatário',
+        );
+      }
+
+      if (role === 'PLAYER' && receiverId === playerId) {
+        throw new BadRequestException(
+          'Não é possível transferir dinheiro para si mesmo',
+        );
+      }
+
+      const senderId = role === 'PLAYER' ? playerId : null;
+
+      const players = await this.lockPlayers(
+        manager,
+        [senderId, receiverId],
+        roomId,
+      );
+
+      const sender = senderId !== null ? (players.get(senderId) ?? null) : null;
+
+      const receiver =
+        receiverId !== null ? (players.get(receiverId) ?? null) : null;
+
+      if (senderId !== null && !sender) {
+        throw new NotFoundException('Jogador remetente não encontrado');
+      }
+
+      if (receiverId !== null && !receiver) {
+        throw new NotFoundException('Jogador destinatário não encontrado');
+      }
+
+      const transactionRepository = manager.getRepository(Transaction);
+
+      const transaction = transactionRepository.create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.PENDING,
+        amount: dto.amount,
+        description: dto.description,
+        sender,
+        receiver,
+        createdBy: role === 'PLAYER' ? sender : null,
+        room: { id: roomId },
+      });
+
+      await transactionRepository.save(transaction);
+
+      await this.executeMovement(manager, dto.amount, sender, receiver);
+
+      transaction.status = TransactionStatus.COMPLETED;
+      transaction.completedAt = new Date();
+
+      await transactionRepository.save(transaction);
+
+      return {
+        message: 'Transferência realizada com sucesso!',
+        data: transaction,
+      };
+    });
+  }
+
+  async createCharge(
+    user: AuthenticatedUserInterface,
+    dto: CreateChargeDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const senderId = dto.senderId ?? null;
+      const receiverId = user.playerId;
+
+      if (senderId === receiverId) {
+        throw new BadRequestException('Não é possível cobrar a si mesmo');
+      }
+
+      const players = await this.lockPlayers(
+        manager,
+        [senderId, receiverId],
+        user.roomId,
+      );
+
+      const sender = senderId ? players.get(senderId) : null;
+
+      const receiver =
+        receiverId !== null ? (players.get(receiverId) ?? null) : null;
+
+      if (senderId && !sender) {
+        throw new NotFoundException('Pagador não encontrado nesta sala');
+      }
+
+      if (!receiver) {
+        throw new NotFoundException('Jogador não encontrado nesta sala');
+      }
+
+      const transactionRepository = manager.getRepository(Transaction);
+
+      const transaction = transactionRepository.create({
+        type: TransactionType.CHARGE,
+        status: TransactionStatus.PENDING,
+        amount: dto.amount,
+        description: dto.description,
+        sender,
+        receiver,
+        createdBy: receiver,
+        room: { id: user.roomId },
+      });
+
+      await transactionRepository.save(transaction);
+
+      if (!sender) {
+        await this.executeMovement(manager, dto.amount, null, receiver);
+
+        transaction.status = TransactionStatus.COMPLETED;
+        transaction.completedAt = new Date();
+
+        await transactionRepository.save(transaction);
+
+        return {
+          message: 'Valor recebido do banco com sucesso!',
+          data: transaction,
+        };
+      }
+
+      return {
+        message: 'Cobrança criada e aguardando aprovação!',
+        data: transaction,
+      };
+    });
+  }
+
+  async approveCharge(
+    transactionId: number,
+    user: AuthenticatedUserInterface,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const transaction = await this.lockTransaction(manager, transactionId);
+
+      this.validatePendingCharge(transaction);
+
+      if (!transaction.sender || !transaction.receiver) {
+        throw new BadRequestException('Cobrança inválida para aprovação');
+      }
+
+      if (transaction.sender.id !== user.playerId) {
+        throw new ForbiddenException('Você não pode aprovar esta cobrança');
+      }
+
+      const players = await this.lockPlayers(
+        manager,
+        [transaction.sender.id, transaction.receiver.id],
+        transaction.room.id,
+      );
+
+      const sender = players.get(transaction.sender.id);
+      const receiver = players.get(transaction.receiver.id);
+
+      if (!sender || !receiver) {
+        throw new NotFoundException('Jogador não encontrado na sala');
+      }
+
+      this.validateBalance(sender, transaction.amount);
+
+      await this.executeMovement(manager, transaction.amount, sender, receiver);
+
+      transaction.status = TransactionStatus.COMPLETED;
+      transaction.approvedBy = sender;
+      transaction.completedAt = new Date();
+
+      await manager.getRepository(Transaction).save(transaction);
+
+      return {
+        message: 'Cobrança aprovada e paga com sucesso!',
+        data: transaction,
+      };
+    });
+  }
+
+  async rejectCharge(
+    transactionId: number,
+    user: AuthenticatedUserInterface,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const transaction = await this.lockTransaction(manager, transactionId);
+
+      this.validatePendingCharge(transaction);
+
+      if (!transaction.sender || transaction.sender.id !== user.playerId) {
+        throw new ForbiddenException('Você não pode rejeitar esta cobrança');
+      }
+
+      transaction.status = TransactionStatus.REJECTED;
+      transaction.approvedBy = transaction.sender;
+
+      await manager.getRepository(Transaction).save(transaction);
+
+      return {
+        message: 'Cobrança rejeitada com sucesso!',
+        data: transaction,
+      };
+    });
+  }
+
+  async cancelCharge(
+    transactionId: number,
+    user: AuthenticatedUserInterface,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const transaction = await this.lockTransaction(manager, transactionId);
+
+      this.validatePendingCharge(transaction);
+
+      if (transaction.createdBy && transaction.createdBy.id !== user.playerId) {
+        throw new ForbiddenException('Você não pode cancelar esta cobrança');
+      }
+
+      transaction.status = TransactionStatus.CANCELLED;
+
+      await manager.getRepository(Transaction).save(transaction);
+
+      return {
+        message: 'Cobrança cancelada com sucesso!',
+        data: transaction,
+      };
+    });
+  }
+
+  async findPlayerHistory(
+    user: AuthenticatedUserInterface,
+    page = 1,
+    limit = 10,
+    filter: 'TRANSFER' | 'CHARGE' | null,
+  ): Promise<BaseResponse<Transaction[]> & IBaseReturnPaginatedRoute> {
+    const playerId = user.playerId!;
+
+    const player = await this.playerRepository.findOne({
+      where: {
+        id: playerId,
+        room: { id: user.roomId },
+      },
+    });
+
+    if (!player) {
+      throw new ForbiddenException('Você não pertence a esta sala');
+    }
+
+    let where: FindOptionsWhere<Transaction>[] = [
+      {
+        room: { id: user.roomId },
+        sender: { id: playerId },
+      },
+      {
+        room: { id: user.roomId },
+        receiver: { id: playerId },
+      },
+    ];
+
+    if (filter === 'TRANSFER') {
+      where = [
+        {
+          room: { id: user.roomId },
+          createdById: playerId,
+          type: TransactionType.TRANSFER,
+        },
+      ];
+    }
+
+    if (filter === 'CHARGE') {
+      where = [
+        {
+          room: { id: user.roomId },
+          createdById: playerId,
+          type: TransactionType.CHARGE,
+        },
+      ];
+    }
+
+    const [data, totalItems] = await this.repository.findAndCount({
+      where,
+      relations: {
+        sender: true,
+        receiver: true,
+        createdBy: true,
+        approvedBy: true,
+      },
+      order: {
+        completedAt: 'DESC',
+      },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return {
+      message: '',
+      data,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+      currentPage: page,
+    };
+  }
+
+  async findRoomHistory(
+    user: AuthenticatedUserInterface,
+    page = 1,
+    limit = 10,
+  ): Promise<BaseResponse<Transaction[]> & IBaseReturnPaginatedRoute> {
+    const player = await this.playerRepository.findOne({
+      where: {
+        id: user.playerId!,
+        room: { id: user.roomId },
+      },
+    });
+
+    if (!player) {
+      throw new ForbiddenException('Você não pertence a esta sala');
+    }
+
+    const [data, totalItems] = await this.repository.findAndCount({
+      where: {
+        room: { id: user.roomId },
+      },
+      relations: {
+        sender: true,
+        receiver: true,
+        createdBy: true,
+        approvedBy: true,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return {
+      message: '',
+      data,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+      currentPage: page,
+    };
+  }
+
+  private async executeMovement(
+    manager: EntityManager,
+    amount: number,
+    sender: Player | null,
+    receiver: Player | null,
+  ): Promise<void> {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new BadRequestException('Valor da operação inválido');
+    }
+
+    if (sender) {
+      this.validateBalance(sender, amount);
+
+      sender.cash -= amount;
+
+      await manager.getRepository(Player).save(sender);
+    }
+
+    if (receiver) {
+      receiver.cash += amount;
+
+      if (!Number.isSafeInteger(receiver.cash)) {
+        throw new BadRequestException('Saldo resultante inválido');
+      }
+
+      await manager.getRepository(Player).save(receiver);
+    }
+  }
+
+  private validateBalance(player: Player, amount: number): void {
+    if (player.cash < amount) {
+      throw new BadRequestException(
+        'Saldo insuficiente para realizar a operação',
+      );
+    }
+  }
+
+  private validatePendingCharge(transaction: Transaction): void {
+    if (transaction.type !== TransactionType.CHARGE) {
+      throw new BadRequestException('Esta operação não é uma cobrança');
+    }
+
+    if (transaction.status !== TransactionStatus.PENDING) {
+      throw new ConflictException('Esta cobrança não está mais pendente');
+    }
+  }
+
+  private async lockTransaction(
+    manager: EntityManager,
+    transactionId: number,
+  ): Promise<Transaction> {
+    const transaction = await manager
+      .getRepository(Transaction)
+      .createQueryBuilder('transaction')
+      .innerJoinAndSelect('transaction.room', 'room')
+      .innerJoinAndSelect('transaction.createdBy', 'createdBy')
+      .leftJoinAndSelect('transaction.sender', 'sender')
+      .leftJoinAndSelect('transaction.receiver', 'receiver')
+      .where('transaction.id = :transactionId', { transactionId })
+      .setLock('pessimistic_write')
+      .getOne();
+
+    if (!transaction) {
+      throw new NotFoundException('Transação não encontrada');
+    }
+
+    return transaction;
+  }
+
+  private async lockPlayers(
+    manager: EntityManager,
+    playerIds: Array<number | null>,
+    roomId: number,
+  ): Promise<Map<number, Player>> {
+    const ids = [
+      ...new Set(playerIds.filter((id): id is number => id !== null)),
+    ].sort((a, b) => a - b);
+
+    const players = new Map<number, Player>();
+    for (const id of ids) {
+      const player = await manager
+        .getRepository(Player)
+        .createQueryBuilder('player')
+        .innerJoin('player.room', 'room')
+        .where('player.id = :id', { id })
+        .andWhere('room.id = :roomId', { roomId })
+        .setLock('pessimistic_write')
+        .getOne();
+
+      if (player) {
+        players.set(player.id, player);
+      }
+    }
+    return players;
+  }
+
+  async findPlayerChargerPendent(
+    user: AuthenticatedUserInterface,
+  ): Promise<Transaction[]> {
+    const playerId = user.playerId!;
+
+    const player = await this.playerRepository.findOne({
+      where: {
+        id: playerId,
+        room: { id: user.roomId },
+      },
+    });
+
+    if (!player) {
+      throw new ForbiddenException('Você não pertence a esta sala');
+    }
+    const data = await this.repository.find({
+      where: [
+        {
+          room: { id: user.roomId },
+          sender: { id: user.playerId! },
+          status: TransactionStatus.PENDING,
+        },
+      ],
+      relations: {
+        receiver: true,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    return data;
+  }
+}

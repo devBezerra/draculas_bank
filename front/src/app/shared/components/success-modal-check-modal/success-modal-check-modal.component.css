@@ -1,0 +1,119 @@
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(8px);
+  animation: overlay-appear 0.3s ease forwards;
+}
+
+.success-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 2.5rem 2rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 1.5rem;
+  background: var(--fallback-b1, oklch(var(--b1)));
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: modal-appear 0.4s ease forwards;
+}
+
+.success-animation {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.success-icon {
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+}
+
+.success-circle {
+  stroke: #008236;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 302;
+  stroke-dashoffset: 302;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: draw-circle 1s ease-in-out forwards;
+}
+
+.success-check {
+  stroke: #008236;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 75;
+  stroke-dashoffset: 75;
+  animation: draw-check 0.45s ease-out 1s forwards;
+}
+
+.success-modal h2 {
+  color: var(--fallback-bc, oklch(var(--bc)));
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.success-modal p {
+  margin-top: 0.75rem;
+  color: oklch(var(--bc) / 0.6);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+@keyframes draw-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes overlay-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-overlay,
+  .success-modal,
+  .success-circle,
+  .success-check {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms;
+  }
+
+  .success-circle,
+  .success-check {
+    stroke-dashoffset: 0;
+  }
+}

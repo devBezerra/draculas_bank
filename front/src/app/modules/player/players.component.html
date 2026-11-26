@@ -1,0 +1,59 @@
+<div class="min-h-screen bg-base-200 px-4 py-6">
+  <div class="mx-auto w-full max-w-lg">
+    <!-- Header -->
+    <div class="mb-6 flex items-center gap-4">
+      <sb-back-arrow [path]="'/game/' + roomId" />
+
+      <div>
+        <h1 class="text-xl font-bold text-base-content">Jogadores</h1>
+        <p class="text-sm text-base-content/60">Jogadores desta sala</p>
+      </div>
+    </div>
+
+    <!-- Players List -->
+    <div class="space-y-3">
+      @for (player of players; track player.id) {
+        <div
+          class="flex items-center justify-between rounded-xl border border-base-300 bg-base-100 p-4 shadow-sm"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-14a4 4 0 11-8 0 4 4 0 018 0z"
+                />
+              </svg>
+            </div>
+
+            <span class="truncate font-semibold text-base-content">
+              {{ player.name }}
+            </span>
+          </div>
+
+          <span class="shrink-0 text-lg font-bold text-success">
+            R$ {{ player.cash }},00
+          </span>
+        </div>
+      } @empty {
+        <div
+          class="rounded-xl border border-base-300 bg-base-100 px-4 py-10 text-center"
+        >
+          <p class="text-sm text-base-content/60">
+            Nenhum jogador encontrado nesta sala.
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

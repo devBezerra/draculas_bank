@@ -1,0 +1,28 @@
+@if (visible) {
+  <div class="success-overlay">
+    <div class="success-modal">
+      <div class="success-animation">
+        <svg
+          class="success-icon"
+          viewBox="0 0 120 120"
+          fill="none"
+        >
+          <circle class="success-circle" cx="60" cy="60" r="48" />
+
+          <path class="success-check" d="M35 61 L52 78 L87 42" />
+        </svg>
+      </div>
+
+      <h2>{{ title }}</h2>
+      <p>{{ message }}</p>
+
+      <button
+        type="button"
+        class="btn bg-emerald-800 mt-6 w-full"
+        (click)="close.emit()"
+      >
+        Continuar
+      </button>
+    </div>
+  </div>
+}
