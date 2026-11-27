@@ -20,6 +20,7 @@
     "@angular/router": "^17.3.0",
     "@draculas-bank/shared": "*",
     "@tailwindcss/postcss": "^4.3.5",
+    "chart.js": "^4.6.2",
     "daisyui": "^5.7.50",
     "postcss": "^8.5.32",
     "rxjs": "~7.8.0",

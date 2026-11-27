@@ -11,6 +11,18 @@
       </div>
     </div>
 
+    <section class="mb-6">
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-md">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold text-base-content">Evolução do seu saldo</h2>
+        </div>
+
+        <div class="relative h-64 w-full">
+          <canvas #balanceChart></canvas>
+        </div>
+      </div>
+    </section>
+
     <section>
       <div
         class="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-md"
@@ -27,7 +39,11 @@
                   class="h-6 w-6"
                 />
               } @else {
-                <img src="../../../assets/icons/coin-send.svg" alt="Saída" class="h-6 w-6" />
+                <img
+                  src="../../../assets/icons/coin-send.svg"
+                  alt="Saída"
+                  class="h-6 w-6"
+                />
               }
             </div>
 
