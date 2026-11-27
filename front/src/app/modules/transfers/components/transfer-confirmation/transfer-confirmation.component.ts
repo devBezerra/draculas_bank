@@ -9,8 +9,10 @@ import {
 } from '../../transfers.service';
 import { SuccessModalComponent } from '../../../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
 import { PlayersService } from '../../../player/player.service';
-import { BoardItemInterface } from '../../../property/interfaces/board-item.interface';
 import { TransactionDescription } from '@draculas-bank/shared';
+import { PropertyPurchaseData } from '../../../property/interfaces/property-purchase-data.interface';
+import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -20,17 +22,15 @@ interface TransferConfirmationData {
   receiverName: string;
 }
 
-interface PropertyPurchaseData {
-  propertyId: number;
-  type: BoardItemInterface;
-  title: string;
-  buyValue: number;
-}
-
 @Component({
   selector: 'transfer-confirmation',
   standalone: true,
-  imports: [BackArrowComponent, SuccessModalComponent],
+  imports: [
+    BackArrowComponent,
+    SuccessModalComponent,
+    FormsModule,
+    DecimalPipe,
+  ],
   templateUrl: './transfer-confirmation.component.html',
 })
 export class TransferConfirmationComponent implements OnInit {
@@ -59,7 +59,9 @@ export class TransferConfirmationComponent implements OnInit {
       this.transfer = {
         receiverId: null,
         description: TransactionDescription.BUY,
-        descriptionLabel: `Compra de propriedade: ${this.purchase.title}`,
+        descriptionLabel: this.purchase.isAuction
+          ? `Leilão: ${this.purchase.title}`
+          : `Compra de propriedade: ${this.purchase.title}`,
         amount: this.purchase.buyValue,
         receiverName: 'Banco',
       };
@@ -150,21 +152,21 @@ export class TransferConfirmationComponent implements OnInit {
     });
   }
 
-  private createPurchase(): void {
-    if (!this.purchase) return;
+private createPurchase(): void {
+  if (!this.purchase || !this.transfer) return;
 
-    const dto: BuyPropertyDto = {
-      propertyId: this.purchase.propertyId,
-      type: this.purchase.type,
-    };
+  const dto: BuyPropertyDto = {
+    propertyId: this.purchase.propertyId,
+    type: this.purchase.type,
+  };
 
-    this.transfersService.buyProperty(dto).subscribe({
-      next: () => {
-        this.showSuccessModal = true;
-      },
-      error: (error) => {
-        console.error('Erro ao comprar propriedade:', error);
-      },
-    });
-  }
+  this.transfersService.buyProperty(dto).subscribe({
+    next: () => {
+      this.showSuccessModal = true;
+    },
+    error: (error) => {
+      console.error('Erro ao comprar propriedade:', error);
+    },
+  });
+}
 }

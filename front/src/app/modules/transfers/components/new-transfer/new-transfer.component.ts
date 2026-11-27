@@ -137,8 +137,6 @@ export class NewTransferComponent {
       (item) => item.value === formValue.description,
     );
 
-    console.log(formValue.amount);
-
     const transfer: TransferConfirmDto = {
       receiverId:
         formValue.receiverId === 'bank' ? null : Number(formValue.receiverId),

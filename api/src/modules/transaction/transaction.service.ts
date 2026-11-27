@@ -35,6 +35,7 @@ import { Lot } from '../property/entities/lot.entity';
 import { Company } from '../property/entities/company.entity';
 import { SubwayStation } from '../property/entities/subway-station.entity';
 import { Property } from '../property/entities/property.entity';
+import { CreateAuctionChargeDto } from './dtos/create-auction-charge.dto';
 
 @Injectable()
 export class TransactionService {
@@ -194,7 +195,7 @@ export class TransactionService {
 
       this.validatePendingCharge(transaction);
 
-      if (!transaction.sender || !transaction.receiver) {
+      if (!transaction.sender) {
         throw new BadRequestException('Cobrança inválida para aprovação');
       }
 
@@ -202,22 +203,48 @@ export class TransactionService {
         throw new ForbiddenException('Você não pode aprovar esta cobrança');
       }
 
+      const isAuction =
+        transaction.auctionPropertyType != null &&
+        transaction.auctionPropertyId != null;
+
+      const playerIds = [
+        transaction.sender.id,
+        ...(transaction.receiver ? [transaction.receiver.id] : []),
+      ];
+
       const players = await this.lockPlayers(
         manager,
-        [transaction.sender.id, transaction.receiver.id],
+        playerIds,
         transaction.room.id,
       );
 
       const sender = players.get(transaction.sender.id);
-      const receiver = players.get(transaction.receiver.id);
+      const receiver = transaction.receiver
+        ? players.get(transaction.receiver.id)
+        : null;
 
-      if (!sender || !receiver) {
+      if (!sender) {
         throw new NotFoundException('Jogador não encontrado na sala');
       }
 
       this.validateBalance(sender, transaction.amount);
 
-      await this.executeMovement(manager, transaction.amount, sender, receiver);
+      if (isAuction) {
+        await this.executeMovement(manager, transaction.amount, sender, null);
+
+        await this.assignAuctionProperty(manager, transaction, sender);
+      } else {
+        if (!receiver) {
+          throw new BadRequestException('Cobrança inválida para aprovação');
+        }
+
+        await this.executeMovement(
+          manager,
+          transaction.amount,
+          sender,
+          receiver,
+        );
+      }
 
       transaction.status = TransactionStatus.COMPLETED;
       transaction.approvedBy = sender;
@@ -226,7 +253,9 @@ export class TransactionService {
       await manager.getRepository(Transaction).save(transaction);
 
       return {
-        message: 'Cobrança aprovada e paga com sucesso!',
+        message: isAuction
+          ? 'Leilão pago e propriedade adquirida com sucesso!'
+          : 'Cobrança aprovada e paga com sucesso!',
         data: transaction,
       };
     });
@@ -452,7 +481,7 @@ export class TransactionService {
       .getRepository(Transaction)
       .createQueryBuilder('transaction')
       .innerJoinAndSelect('transaction.room', 'room')
-      .innerJoinAndSelect('transaction.createdBy', 'createdBy')
+      .leftJoinAndSelect('transaction.createdBy', 'createdBy')
       .leftJoinAndSelect('transaction.sender', 'sender')
       .leftJoinAndSelect('transaction.receiver', 'receiver')
       .where('transaction.id = :transactionId', { transactionId })
@@ -668,5 +697,247 @@ export class TransactionService {
         data: transaction,
       };
     });
+  }
+
+  async createAuctionCharge(
+    user: AuthenticatedUserInterface,
+    dto: CreateAuctionChargeDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      if (user.role !== 'HOST') {
+        throw new ForbiddenException(
+          'Apenas o host pode criar cobranças de leilão',
+        );
+      }
+
+      const { roomId } = user;
+
+      const players = await this.lockPlayers(manager, [dto.playerId], roomId);
+
+      const player = players.get(dto.playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado nesta sala');
+      }
+
+      let ownershipColumn: string;
+
+      switch (dto.type) {
+        case PropertyType.LOT: {
+          const lot = await manager
+            .getRepository(Lot)
+            .createQueryBuilder('lot')
+            .setLock('pessimistic_write')
+            .where('lot.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!lot) {
+            throw new NotFoundException('Terreno não encontrado');
+          }
+
+          ownershipColumn = 'lotId';
+          break;
+        }
+
+        case PropertyType.COMPANY: {
+          const company = await manager
+            .getRepository(Company)
+            .createQueryBuilder('company')
+            .setLock('pessimistic_write')
+            .where('company.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!company) {
+            throw new NotFoundException('Companhia não encontrada');
+          }
+
+          ownershipColumn = 'companyId';
+          break;
+        }
+
+        case PropertyType.SUBWAY_STATION: {
+          const station = await manager
+            .getRepository(SubwayStation)
+            .createQueryBuilder('station')
+            .setLock('pessimistic_write')
+            .where('station.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!station) {
+            throw new NotFoundException('Estação não encontrada');
+          }
+
+          ownershipColumn = 'subwayStationId';
+          break;
+        }
+
+        default:
+          throw new BadRequestException('Tipo de propriedade inválido');
+      }
+
+      // Verifica se já existe proprietário nesta sala.
+      const existingProperty = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere(`property.${ownershipColumn} = :propertyId`, {
+          propertyId: dto.propertyId,
+        })
+        .getOne();
+
+      if (existingProperty) {
+        throw new BadRequestException(
+          'Esta propriedade já possui um proprietário',
+        );
+      }
+
+      // Verifica se já existe outro leilão pendente.
+      const pendingAuction = await manager
+        .getRepository(Transaction)
+        .createQueryBuilder('transaction')
+        .where('transaction.room_id = :roomId', { roomId })
+        .andWhere('transaction.auctionPropertyType = :type', {
+          type: dto.type,
+        })
+        .andWhere('transaction.auctionPropertyId = :propertyId', {
+          propertyId: dto.propertyId,
+        })
+        .andWhere('transaction.status = :status', {
+          status: TransactionStatus.PENDING,
+        })
+        .getOne();
+
+      if (pendingAuction) {
+        throw new BadRequestException(
+          'Esta propriedade já possui um leilão aguardando pagamento',
+        );
+      }
+
+      // Cria a cobrança.
+      const transactionRepository = manager.getRepository(Transaction);
+
+      const transaction = transactionRepository.create({
+        type: TransactionType.CHARGE,
+        status: TransactionStatus.PENDING,
+        amount: dto.amount,
+        description: TransactionDescription.BUY,
+        sender: player,
+        receiver: null,
+        createdBy: null,
+        room: { id: roomId },
+        auctionPropertyType: dto.type,
+        auctionPropertyId: dto.propertyId,
+      });
+
+      await transactionRepository.save(transaction);
+
+      return {
+        message: 'Cobrança do leilão criada com sucesso!',
+        data: transaction,
+      };
+    });
+  }
+
+  private async assignAuctionProperty(
+    manager: EntityManager,
+    transaction: Transaction,
+    player: Player,
+  ): Promise<void> {
+    const { auctionPropertyType, auctionPropertyId } = transaction;
+
+    if (!auctionPropertyType || !auctionPropertyId) {
+      throw new BadRequestException('Dados do leilão inválidos');
+    }
+
+    let lotId: number | null = null;
+    let companyId: number | null = null;
+    let subwayStationId: number | null = null;
+    let ownershipColumn: string;
+
+    switch (auctionPropertyType) {
+      case PropertyType.LOT: {
+        const lot = await manager
+          .getRepository(Lot)
+          .createQueryBuilder('lot')
+          .setLock('pessimistic_write')
+          .where('lot.id = :id', { id: auctionPropertyId })
+          .getOne();
+
+        if (!lot) {
+          throw new NotFoundException('Terreno não encontrado');
+        }
+
+        lotId = lot.id;
+        ownershipColumn = 'lotId';
+        break;
+      }
+
+      case PropertyType.COMPANY: {
+        const company = await manager
+          .getRepository(Company)
+          .createQueryBuilder('company')
+          .setLock('pessimistic_write')
+          .where('company.id = :id', { id: auctionPropertyId })
+          .getOne();
+
+        if (!company) {
+          throw new NotFoundException('Companhia não encontrada');
+        }
+
+        companyId = company.id;
+        ownershipColumn = 'companyId';
+        break;
+      }
+
+      case PropertyType.SUBWAY_STATION: {
+        const station = await manager
+          .getRepository(SubwayStation)
+          .createQueryBuilder('station')
+          .setLock('pessimistic_write')
+          .where('station.id = :id', { id: auctionPropertyId })
+          .getOne();
+
+        if (!station) {
+          throw new NotFoundException('Estação não encontrada');
+        }
+
+        subwayStationId = station.id;
+        ownershipColumn = 'subwayStationId';
+        break;
+      }
+
+      default:
+        throw new BadRequestException('Tipo de propriedade inválido');
+    }
+
+    const existingProperty = await manager
+      .getRepository(Property)
+      .createQueryBuilder('property')
+      .where('property.roomId = :roomId', {
+        roomId: transaction.room.id,
+      })
+      .andWhere(`property.${ownershipColumn} = :propertyId`, {
+        propertyId: auctionPropertyId,
+      })
+      .getOne();
+
+    if (existingProperty) {
+      throw new BadRequestException(
+        'Esta propriedade já possui um proprietário',
+      );
+    }
+
+    const property = manager.getRepository(Property).create({
+      roomId: transaction.room.id,
+      playerId: player.id,
+      lotId: lotId ?? undefined,
+      companyId: companyId ?? undefined,
+      subwayStationId: subwayStationId ?? undefined,
+      isMortgaged: false,
+    });
+
+    await manager.getRepository(Property).save(property);
+
+    transaction.property = property;
   }
 }

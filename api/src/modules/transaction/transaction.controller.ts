@@ -23,6 +23,7 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { BuyPropertyDto } from '../property/dto/buy-property.dto';
 import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
 import { Transaction } from './entities/transaction.entity';
+import { CreateAuctionChargeDto } from './dtos/create-auction-charge.dto';
 
 @Controller('transactions')
 @UseGuards(JwtAuthGuard, RoleGuard)
@@ -52,6 +53,15 @@ export class TransactionController {
     @Body() dto: BuyPropertyDto,
   ): Promise<BaseResponse<Transaction>> {
     return await this.service.buyProperty(req.user, dto);
+  }
+
+  @Post('auction')
+  @Roles('HOST')
+  createAuctionCharge(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: CreateAuctionChargeDto,
+  ) {
+    return this.service.createAuctionCharge(req.user, dto);
   }
 
   @Patch(':id/approve')

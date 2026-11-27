@@ -1,5 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import {
+  PropertyType,
   TransactionDescription,
   TransactionStatus,
   TransactionType,
@@ -59,4 +60,12 @@ export class Transaction extends BaseEntity {
 
   @Column({ type: 'datetime', nullable: true })
   completedAt?: Date | null;
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  @Column({ type: 'enum', enum: PropertyType, nullable: true })
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
+  auctionPropertyType?: PropertyType | null;
+
+  @Column({ type: 'int', nullable: true })
+  auctionPropertyId?: number | null;
 }

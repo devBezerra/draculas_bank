@@ -25,7 +25,7 @@ export class PropertiesComponent {
     return [
       {
         description: 'Comprar',
-        icon: 'shopping_cart',
+        icon: 'shopping-cart',
         path: `/game/${this.roomId}/transfers/confirm`,
         state: {
           purchase: {
@@ -34,20 +34,11 @@ export class PropertiesComponent {
             title: property.title,
             buyValue: property.buy_value,
           },
-        },
-      },
-      {
-        description: 'Detalhes',
-        icon: 'info',
-        path: `/game/${this.roomId}/properties/details`,
-        state: {
-          propertyId: property.id,
-          type: property.type,
         } as any,
       },
     ];
   }
-  
+
   constructor(
     private readonly route: ActivatedRoute,
     private propertyService: PropertyService,

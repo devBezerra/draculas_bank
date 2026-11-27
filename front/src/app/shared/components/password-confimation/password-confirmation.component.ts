@@ -4,13 +4,8 @@ import { BackArrowComponent } from '../back-arrow/back-arrow.component';
 import { CreateTransferDto } from '../../../modules/transfers/transfers.service';
 import { PlayersService } from '../../../modules/player/player.service';
 import { ChargersService } from '../../../modules/chargers/chargers.service';
-import { BoardItemInterface } from '../../../modules/property/interfaces/board-item.interface';
-interface PropertyPurchaseData {
-  propertyId: number;
-  type: BoardItemInterface;
-  title: string;
-  buyValue: number;
-}
+import { PropertyPurchaseData } from '../../../modules/property/interfaces/property-purchase-data.interface'; 
+
 @Component({
   selector: 'sb-password-confirmation',
   standalone: true,
