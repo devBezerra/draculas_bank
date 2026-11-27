@@ -122,14 +122,10 @@ export class PlayerService {
   }
 
   async findRoomPlayers(user: AuthenticatedUserInterface): Promise<Player[]> {
-    const { playerId, roomId } = user;
+    const { roomId } = user;
     const query = this.repository
       .createQueryBuilder('player')
       .where('player.roomId = :roomId', { roomId });
-
-    if (playerId) {
-      query.andWhere('player.id != :playerId', { playerId });
-    }
 
     return await query.getMany();
   }

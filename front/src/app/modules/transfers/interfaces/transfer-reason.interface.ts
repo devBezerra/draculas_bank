@@ -1,4 +1,4 @@
-import { TransactionDescription } from '../../../shared/enums/transaction.enum';
+import { TransactionDescription } from "@draculas-bank/shared";
 
 export interface TransferReason {
   value: TransactionDescription;

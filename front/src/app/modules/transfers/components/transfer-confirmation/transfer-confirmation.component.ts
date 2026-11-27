@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
-import { TransactionDescription } from '../../../../shared/enums/transaction.enum';
 import {
   BuyPropertyDto,
   CreateTransferDto,
@@ -11,6 +10,7 @@ import {
 import { SuccessModalComponent } from '../../../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
 import { PlayersService } from '../../../player/player.service';
 import { BoardItemInterface } from '../../../property/interfaces/board-item.interface';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 interface TransferConfirmationData {
   receiverId: number | null;

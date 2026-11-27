@@ -5,10 +5,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
 import { PlayersService } from '../../../player/player.service';
 import { PlayerInterface } from '../../../player/interfaces/player.interface';
-import { TransactionDescription } from '../../../../shared/enums/transaction.enum';
 import { TransferRecipient } from '../../interfaces/transfer-recipient.interface';
 import { reasons } from '../../../../shared/constants/transfer-default-reasons';
 import { TransferConfirmDto } from '../../transfers.service';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 @Component({
   selector: 'new-transfer',
@@ -19,6 +19,7 @@ import { TransferConfirmDto } from '../../transfers.service';
 export class NewTransferComponent {
   protected roomId!: number;
   protected reasons = reasons;
+  private player = this.playersService.player();
 
   protected recipients: TransferRecipient[] = [
     {
@@ -54,11 +55,27 @@ export class NewTransferComponent {
   private findPlayers(): void {
     this.playersService.findRoomPlayers().subscribe({
       next: (response) => {
-        this.loadRecipients(response);
+        const otherPlayers = response.filter(
+          (player: PlayerInterface) => player.id !== this.player!.id,
+        );
+        this.loadRecipients(otherPlayers);
       },
       error: (error) => {
         console.error('Erro ao procurar os players:', error);
       },
+    });
+  }
+
+  onAmountInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    const digits = input.value.replace(/\D/g, '');
+    const amount = digits ? Number(digits) : null;
+
+    input.value = amount !== null ? `R$ ${amount.toLocaleString('pt-BR')}` : '';
+
+    this.form.get('amount')?.setValue(amount, {
+      emitEvent: false,
     });
   }
 
@@ -119,6 +136,8 @@ export class NewTransferComponent {
     const reason = this.reasons.find(
       (item) => item.value === formValue.description,
     );
+
+    console.log(formValue.amount);
 
     const transfer: TransferConfirmDto = {
       receiverId:

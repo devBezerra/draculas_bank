@@ -1,5 +1,5 @@
 import { reasons } from '../constants/transfer-default-reasons';
-import { TransactionDescription } from '../enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared'; 
 
 export function getTransferReasonLabel(
   description: TransactionDescription,

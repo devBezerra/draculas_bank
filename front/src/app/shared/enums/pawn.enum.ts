@@ -1,25 +1,36 @@
-export enum PawnEnum {
-  CAR = 'CAR',
-  SHIP = 'SHIP',
-  CAT = 'CAT',
-  DOG = 'DOG',
-}
+import { PawnType } from '@draculas-bank/shared';
 
-export const PawnsOptions: { value: PawnEnum; option: string }[] = [
+export const PawnsOptions: { value: PawnType; option: string }[] = [
   {
-    value: PawnEnum.CAR,
+    value: PawnType.CAR,
     option: 'Carro',
   },
   {
-    value: PawnEnum.DOG,
+    value: PawnType.DOG,
     option: 'Cachorro',
   },
   {
-    value: PawnEnum.SHIP,
+    value: PawnType.SHIP,
     option: 'Navio',
   },
   {
-    value: PawnEnum.CAT,
+    value: PawnType.CAT,
     option: 'Gato',
+  },
+  {
+    value: PawnType.DUCK,
+    option: 'Pato',
+  },
+  {
+    value: PawnType.TOPHAT,
+    option: 'Cartola',
+  },
+  {
+    value: PawnType.THIMBLE,
+    option: 'Dedal',
+  },
+  {
+    value: PawnType.PENGUIM,
+    option: 'Pinguim',
   },
 ];

@@ -1,5 +1,5 @@
 import { IsEnum, IsInt, IsNotEmpty, IsString } from 'class-validator';
-import { PawnType } from '../enums/pawn.enum';
+import { PawnType } from '@draculas-bank/shared';
 
 export class CreatePlayerDto {
   @IsString({ message: 'O nome do player precisa ser um texto' })

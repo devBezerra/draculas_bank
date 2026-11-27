@@ -3,7 +3,7 @@ import {
   TransactionDescription,
   TransactionStatus,
   TransactionType,
-} from '../enums/transaction.enum';
+} from '@draculas-bank/shared';
 import { Player } from 'src/modules/player/entities/player.entity';
 import { Room } from 'src/modules/room/entities/room.entity';
 import { BaseEntity } from 'src/shared/entities/base-entity.entity';

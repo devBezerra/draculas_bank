@@ -4,11 +4,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
 import { getTransferReasonLabel } from '../../shared/helpers/transfer-reason.helper';
-import { TransactionDescription } from '../../shared/enums/transaction.enum';
 import { ChargersService } from './chargers.service';
 import { TransactionInterface } from '../transfers/interfaces/transaction.interface';
 import { PlayersService } from '../player/player.service';
 import { SuccessModalComponent } from '../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 @Component({
   selector: 'chargers',

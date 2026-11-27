@@ -2,7 +2,7 @@ import { Room } from 'src/modules/room/entities/room.entity';
 import { BaseEntity } from 'src/shared/entities/base-entity.entity';
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import { PawnType } from '../enums/pawn.enum';
+import { PawnType } from '@draculas-bank/shared';
 
 @Entity({ name: 'player' })
 export class Player extends BaseEntity {

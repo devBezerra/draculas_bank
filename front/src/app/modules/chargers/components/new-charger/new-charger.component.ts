@@ -5,9 +5,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
 import { PlayersService } from '../../../player/player.service';
 import { PlayerInterface } from '../../../player/interfaces/player.interface';
-import { TransactionDescription } from '../../../../shared/enums/transaction.enum';
 import { reasons } from '../../../../shared/constants/transfer-default-reasons';
 import { TransferRecipient } from '../../../transfers/interfaces/transfer-recipient.interface';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 @Component({
   selector: 'new-charger',

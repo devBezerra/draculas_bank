@@ -25,6 +25,7 @@
     "typeorm:drop": "npm run typeorm -- schema:drop -d src/db/data-source.ts"
   },
   "dependencies": {
+    "@draculas-bank/shared": "*",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^11.0.1",

@@ -1,5 +1,5 @@
 import { TransferReason } from '../../modules/transfers/interfaces/transfer-reason.interface';
-import { TransactionDescription } from '../enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 export const reasons: TransferReason[] = [
   {

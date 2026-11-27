@@ -1,5 +1,5 @@
 import { IsEnum, IsInt, IsPositive } from 'class-validator';
-import { PropertyType } from '../enums/property-type.enum';
+import { PropertyType } from '@draculas-bank/shared';
 
 export class BuyPropertyDto {
   @IsEnum(PropertyType)

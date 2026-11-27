@@ -2,7 +2,7 @@ import {
   TransactionDescription,
   TransactionStatus,
   TransactionType,
-} from '../../../shared/enums/transaction.enum';
+} from '@draculas-bank/shared';
 import { PlayerInterface } from '../../player/interfaces/player.interface';
 
 export interface TransactionInterface {

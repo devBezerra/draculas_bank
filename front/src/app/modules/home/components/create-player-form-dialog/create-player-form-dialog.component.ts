@@ -14,7 +14,7 @@ import {
 } from '@angular/forms';
 import { ValidateRequired } from '../../../../shared/validators/required.validator';
 import { CreatePlayerInterface } from '../../interfaces/create-player.interface';
-import { PawnEnum, PawnsOptions } from '../../../../shared/enums/pawn.enum';
+import { PawnsOptions } from '../../../../shared/enums/pawn.enum';
 
 @Component({
   selector: 'sb-create-player-form-dialog',

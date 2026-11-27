@@ -55,13 +55,14 @@
 
           <input
             id="amount"
-            type="number"
+            type="text"
             inputmode="numeric"
             step="1"
             min="1"
             formControlName="amount"
-            placeholder="0"
+            placeholder="R$ 0,00"
             class="input input-bordered w-full bg-base-200 pl-9"
+            (input)="onAmountInput($event)"
           />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { TransferReason } from '../../modules/transfers/interfaces/transfer-reason.interface';
 import { TransferConfirmDto } from '../../modules/transfers/transfers.service';
-import { TransactionDescription } from '../enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared';
 import { reasons } from './transfer-default-reasons';
 
 export const getDefaultTransferState = (

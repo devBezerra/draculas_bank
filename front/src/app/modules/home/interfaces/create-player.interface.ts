@@ -1,8 +1,8 @@
-import { PawnEnum } from "../../../shared/enums/pawn.enum";
+import { PawnType } from "@draculas-bank/shared";
 
 export interface CreatePlayerInterface {
   name: string;
   password: number;
   roomId: number;
-  pawn: PawnEnum;
+  pawn: PawnType;
 }

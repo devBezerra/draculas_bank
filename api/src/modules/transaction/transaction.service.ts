@@ -24,13 +24,13 @@ import {
   TransactionDescription,
   TransactionStatus,
   TransactionType,
-} from './enums/transaction.enum';
+} from '@draculas-bank/shared';
 import { CreateChargeDto } from './dtos/create-charge.dto';
 import { AuthenticatedUserInterface } from 'src/auth/interfaces/authenticated-request.interface';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IBaseReturnPaginatedRoute } from 'src/shared/interfaces/base-paginated-response.interface';
 import { BuyPropertyDto } from '../property/dto/buy-property.dto';
-import { PropertyType } from '../property/enums/property-type.enum';
+import { PropertyType } from '@draculas-bank/shared';
 import { Lot } from '../property/entities/lot.entity';
 import { Company } from '../property/entities/company.entity';
 import { SubwayStation } from '../property/entities/subway-station.entity';

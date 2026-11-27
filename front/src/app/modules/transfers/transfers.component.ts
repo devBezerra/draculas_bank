@@ -7,7 +7,7 @@ import { TransferConfirmDto, TransfersService } from './transfers.service';
 import { TransactionInterface } from './interfaces/transaction.interface';
 import { DatePipe } from '@angular/common';
 import { getTransferReasonLabel } from '../../shared/helpers/transfer-reason.helper';
-import { TransactionDescription } from '../../shared/enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared';
 import { getDefaultTransferState } from '../../shared/constants/transfer-default';
 
 @Component({

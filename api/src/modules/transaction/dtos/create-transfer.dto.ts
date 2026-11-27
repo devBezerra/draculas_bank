@@ -1,5 +1,5 @@
 import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
-import { TransactionDescription } from '../enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 export class CreateTransferDto {
   @IsOptional()

@@ -2,9 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
-import { TransactionDescription } from '../../../../shared/enums/transaction.enum';
 import { SuccessModalComponent } from '../../../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
 import { ChargersService, CreateChargerDto } from '../../chargers.service';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 interface ChargerConfirmationData {
   senderId: number | null;

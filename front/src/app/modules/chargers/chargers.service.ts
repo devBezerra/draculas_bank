@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environments';
-import { TransactionDescription } from '../../shared/enums/transaction.enum';
+import { TransactionDescription } from '@draculas-bank/shared';
 
 export interface CreateChargerDto {
   senderId?: number | null;
