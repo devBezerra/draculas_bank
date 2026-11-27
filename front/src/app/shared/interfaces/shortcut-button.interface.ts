@@ -11,4 +11,5 @@ export interface ShortcutInterface {
   icon: string;
   path: string;
   state?: ShortcutState;
+  disabled?: boolean;
 }

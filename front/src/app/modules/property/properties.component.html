@@ -43,20 +43,14 @@
               <sb-property-card class="block w-full" [property]="property" />
             </div>
 
-            @if (!property.owner_id) {
-              <section class="mt-4 grid grid-cols-2 gap-4">
-                @for (
-                  shortcut of getShortcuts(property);
-                  track shortcut.description
-                ) {
-                  <sb-shortcut-button [shortcut]="shortcut" class="w-full" />
-                }
-              </section>
-            } @else if (property.is_mine) {
-              <!-- Minha propriedade -->
-            } @else {
-              <!-- Propriedade de outro jogador -->
-            }
+            <section class="mt-4 grid grid-cols-2 gap-4">
+              @for (
+                shortcut of getShortcuts(property);
+                track shortcut.description
+              ) {
+                <sb-shortcut-button [shortcut]="shortcut" class="w-full"/>
+              }
+            </section>
           </div>
         </div>
       }

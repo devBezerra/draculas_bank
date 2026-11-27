@@ -10,6 +10,11 @@ import {
 import { PropertyCardComponent } from './components/property-card/property-card.component';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
+import { getDefaultTransferState } from '../../shared/constants/transfer-default';
+import { TransferConfirmDto } from '../transfers/transfers.service';
+import { getHentValue } from '../../shared/helpers/pay-hent.helper';
+import { TransactionDescription } from '@draculas-bank/shared';
+import { PlayersService } from '../player/player.service';
 
 @Component({
   selector: 'sb-properties',
@@ -20,6 +25,7 @@ import { ShortcutButtonComponent } from '../game/components/shortcut-button/shor
 export class PropertiesComponent {
   protected roomId!: number;
   protected properties: BoardItemInterface[] = [];
+  private player = this.playerService.player();
 
   protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
     return [
@@ -27,6 +33,7 @@ export class PropertiesComponent {
         description: 'Comprar',
         icon: 'shopping-cart',
         path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !!property.owner_id,
         state: {
           purchase: {
             propertyId: property.id,
@@ -36,12 +43,28 @@ export class PropertiesComponent {
           },
         } as any,
       },
+      {
+        description: 'Pagar Aluguel',
+        icon: 'shopping-cart',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !property.owner_id || property.owner_id === this.player!.id,
+        state: {
+          transfer: {
+            amount: getHentValue(property),
+            receiverId: property.owner_id,
+            description: TransactionDescription.HENT,
+            descriptionLabel: 'Aluguel',
+            receiverName: property.owner_name,
+          },
+        },
+      },
     ];
   }
 
   constructor(
     private readonly route: ActivatedRoute,
-    private propertyService: PropertyService,
+    private readonly propertyService: PropertyService,
+    private readonly playerService: PlayersService,
   ) {
     this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
     this.getProperties();

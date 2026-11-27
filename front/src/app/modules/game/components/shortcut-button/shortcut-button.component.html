@@ -2,9 +2,13 @@
   type="button"
   [routerLink]="shortcut.path"
   [state]="shortcut.state"
+  [disabled]="shortcut.disabled"
   class="flex w-full flex-col items-center gap-2"
 >
-  <div class="btn btn-circle btn-lg bg-primary shadow-md">
+  <div
+    class="btn btn-circle btn-lg shadow-md"
+    [ngClass]="shortcut.disabled ? 'bg-gray-400 border-gray-400' : 'bg-primary'"
+  >
     <img
       [src]="'assets/icons/' + shortcut.icon + '.svg'"
       [alt]="shortcut.description"
@@ -12,7 +16,10 @@
     />
   </div>
 
-  <span class="text-xs font-medium text-center">
+  <span
+    class="text-xs font-medium text-center"
+    [ngClass]="shortcut.disabled ? 'text-gray-400' : ''"
+  >
     {{ shortcut.description }}
   </span>
 </button>

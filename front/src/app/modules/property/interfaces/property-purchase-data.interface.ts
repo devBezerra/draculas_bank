@@ -5,5 +5,4 @@ export interface PropertyPurchaseData {
   type: BoardItemInterface;
   title: string;
   buyValue: number;
-  isAuction?: boolean;
 }

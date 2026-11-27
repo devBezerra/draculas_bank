@@ -3,7 +3,7 @@ import { BackArrowComponent } from '../../shared/components/back-arrow/back-arro
 import { ActivatedRoute } from '@angular/router';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
-import { TransferConfirmDto, TransfersService } from './transfers.service';
+import { TransfersService } from './transfers.service';
 import { TransactionInterface } from './interfaces/transaction.interface';
 import { DatePipe } from '@angular/common';
 import { getTransferReasonLabel } from '../../shared/helpers/transfer-reason.helper';

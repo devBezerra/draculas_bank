@@ -59,9 +59,7 @@ export class TransferConfirmationComponent implements OnInit {
       this.transfer = {
         receiverId: null,
         description: TransactionDescription.BUY,
-        descriptionLabel: this.purchase.isAuction
-          ? `Leilão: ${this.purchase.title}`
-          : `Compra de propriedade: ${this.purchase.title}`,
+        descriptionLabel: `Compra de propriedade: ${this.purchase.title}`,
         amount: this.purchase.buyValue,
         receiverName: 'Banco',
       };
@@ -152,21 +150,21 @@ export class TransferConfirmationComponent implements OnInit {
     });
   }
 
-private createPurchase(): void {
-  if (!this.purchase || !this.transfer) return;
+  private createPurchase(): void {
+    if (!this.purchase || !this.transfer) return;
 
-  const dto: BuyPropertyDto = {
-    propertyId: this.purchase.propertyId,
-    type: this.purchase.type,
-  };
+    const dto: BuyPropertyDto = {
+      propertyId: this.purchase.propertyId,
+      type: this.purchase.type,
+    };
 
-  this.transfersService.buyProperty(dto).subscribe({
-    next: () => {
-      this.showSuccessModal = true;
-    },
-    error: (error) => {
-      console.error('Erro ao comprar propriedade:', error);
-    },
-  });
-}
+    this.transfersService.buyProperty(dto).subscribe({
+      next: () => {
+        this.showSuccessModal = true;
+      },
+      error: (error) => {
+        console.error('Erro ao comprar propriedade:', error);
+      },
+    });
+  }
 }
