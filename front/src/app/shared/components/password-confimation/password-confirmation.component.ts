@@ -4,7 +4,13 @@ import { BackArrowComponent } from '../back-arrow/back-arrow.component';
 import { CreateTransferDto } from '../../../modules/transfers/transfers.service';
 import { PlayersService } from '../../../modules/player/player.service';
 import { ChargersService } from '../../../modules/chargers/chargers.service';
-
+import { BoardItemInterface } from '../../../modules/property/interfaces/board-item.interface';
+interface PropertyPurchaseData {
+  propertyId: number;
+  type: BoardItemInterface;
+  title: string;
+  buyValue: number;
+}
 @Component({
   selector: 'sb-password-confirmation',
   standalone: true,
@@ -20,6 +26,7 @@ export class PasswordConfirmationComponent implements OnInit {
   protected returnUrl: string | null = null;
   protected chargerId: number | null = null;
   protected chargerAction: 'APPROVE' | 'REJECT' | null = null;
+  protected purchase: PropertyPurchaseData | null = null;
 
   protected readonly passwordLength = 4;
 
@@ -43,8 +50,8 @@ export class PasswordConfirmationComponent implements OnInit {
     this.returnUrl = state?.['returnUrl'] ?? null;
     this.chargerId = state?.['chargerId'] ?? null;
     this.chargerAction = state?.['action'] ?? null;
-
     this.dto = state?.['dto'] ?? null;
+    this.purchase = state?.['purchase'] ?? null;
   }
 
   protected addNumber(number: number): void {
@@ -97,6 +104,17 @@ export class PasswordConfirmationComponent implements OnInit {
         },
         error: (error) => {
           console.error('Erro ao processar cobrança:', error);
+        },
+      });
+
+      return;
+    }
+
+    if (this.purpose === 'BUY_PROPERTY') {
+      this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
+        state: {
+          purchase: this.purchase,
+          passwordConfirmed: true,
         },
       });
 

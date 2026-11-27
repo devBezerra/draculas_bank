@@ -17,4 +17,8 @@ export interface BoardItemInterface {
   pay_hypothec_value: number | null;
   subdivision_id: number | null;
   type: BoardItemType;
+  owner_id: number | null;
+  owner_name: string | null;
+  owner_pawn: string | null;
+  is_mine: boolean;
 }

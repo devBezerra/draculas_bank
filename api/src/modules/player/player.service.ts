@@ -62,6 +62,7 @@ export class PlayerService {
         name,
         roomId,
         password: await bcrypt.hash(password, 10),
+        pawn,
       });
 
       player = await this.repository.save(player);

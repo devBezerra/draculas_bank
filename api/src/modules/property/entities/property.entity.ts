@@ -19,5 +19,5 @@ export class Property extends BaseEntity {
   subwayStationId?: number;
 
   @Column({ name: 'is_mortgaged' })
-  isMortgaged!: number;
+  isMortgaged!: boolean;
 }

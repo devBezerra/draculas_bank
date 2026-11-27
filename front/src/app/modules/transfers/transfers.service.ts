@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environments';
 import { TransactionDescription } from '../../shared/enums/transaction.enum';
+import { BoardItemInterface } from '../property/interfaces/board-item.interface';
 
 export interface CreateTransferDto {
   receiverId?: number | null;
@@ -16,6 +17,11 @@ export interface TransferConfirmDto {
   descriptionLabel: string;
   amount: number;
   receiverName: string;
+}
+
+export interface BuyPropertyDto {
+  propertyId: number;
+  type: BoardItemInterface;
 }
 
 @Injectable({
@@ -47,5 +53,9 @@ export class TransfersService {
     return this.http.get<any>(`${this.url}/player`, {
       params,
     });
+  }
+
+  buyProperty(dto: BuyPropertyDto): Observable<any> {
+    return this.http.post(`${this.url}/buyProperty`, dto);
   }
 }

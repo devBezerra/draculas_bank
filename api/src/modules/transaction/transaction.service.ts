@@ -8,6 +8,7 @@ import {
 
 import {
   DataSource,
+  DeepPartial,
   EntityManager,
   FindOptionsWhere,
   Repository,
@@ -19,11 +20,21 @@ import { CreateTransferDto } from './dtos/create-transfer.dto';
 
 import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
 import { Transaction } from './entities/transaction.entity';
-import { TransactionStatus, TransactionType } from './enums/transaction.enum';
+import {
+  TransactionDescription,
+  TransactionStatus,
+  TransactionType,
+} from './enums/transaction.enum';
 import { CreateChargeDto } from './dtos/create-charge.dto';
 import { AuthenticatedUserInterface } from 'src/auth/interfaces/authenticated-request.interface';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IBaseReturnPaginatedRoute } from 'src/shared/interfaces/base-paginated-response.interface';
+import { BuyPropertyDto } from '../property/dto/buy-property.dto';
+import { PropertyType } from '../property/enums/property-type.enum';
+import { Lot } from '../property/entities/lot.entity';
+import { Company } from '../property/entities/company.entity';
+import { SubwayStation } from '../property/entities/subway-station.entity';
+import { Property } from '../property/entities/property.entity';
 
 @Injectable()
 export class TransactionService {
@@ -455,7 +466,7 @@ export class TransactionService {
     return transaction;
   }
 
-  private async lockPlayers(
+  async lockPlayers(
     manager: EntityManager,
     playerIds: Array<number | null>,
     roomId: number,
@@ -514,5 +525,148 @@ export class TransactionService {
     });
 
     return data;
+  }
+
+  async buyProperty(
+    user: AuthenticatedUserInterface,
+    dto: BuyPropertyDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+
+      if (role !== 'PLAYER' || playerId === null) {
+        throw new ForbiddenException(
+          'Apenas jogadores podem comprar propriedades',
+        );
+      }
+
+      const players = await this.lockPlayers(manager, [playerId], roomId);
+
+      const player = players.get(playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado');
+      }
+
+      let buyValue: number;
+      let lotId: number | null = null;
+      let companyId: number | null = null;
+      let subwayStationId: number | null = null;
+      let ownershipColumn: string;
+
+      switch (dto.type) {
+        case PropertyType.LOT: {
+          const lot = await manager
+            .getRepository(Lot)
+            .createQueryBuilder('lot')
+            .setLock('pessimistic_write')
+            .where('lot.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!lot) {
+            throw new NotFoundException('Terreno não encontrado');
+          }
+
+          buyValue = lot.buyValue;
+          lotId = lot.id;
+          ownershipColumn = 'lotId';
+          break;
+        }
+
+        case PropertyType.COMPANY: {
+          const company = await manager
+            .getRepository(Company)
+            .createQueryBuilder('company')
+            .setLock('pessimistic_write')
+            .where('company.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!company) {
+            throw new NotFoundException('Companhia não encontrada');
+          }
+
+          buyValue = company.buyValue;
+          companyId = company.id;
+          ownershipColumn = 'companyId';
+          break;
+        }
+
+        case PropertyType.SUBWAY_STATION: {
+          const station = await manager
+            .getRepository(SubwayStation)
+            .createQueryBuilder('station')
+            .setLock('pessimistic_write')
+            .where('station.id = :id', { id: dto.propertyId })
+            .getOne();
+
+          if (!station) {
+            throw new NotFoundException('Estação não encontrada');
+          }
+
+          buyValue = station.buyValue;
+          subwayStationId = station.id;
+          ownershipColumn = 'subwayStationId';
+          break;
+        }
+      }
+
+      const existingProperty = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere(`property.${ownershipColumn} = :propertyId`, {
+          propertyId: dto.propertyId,
+        })
+        .getOne();
+
+      if (existingProperty) {
+        throw new BadRequestException(
+          'Esta propriedade já possui um proprietário',
+        );
+      }
+
+      const transactionRepository = manager.getRepository(Transaction);
+
+      const transaction = transactionRepository.create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.PENDING,
+        amount: buyValue,
+        description: TransactionDescription.BUY,
+        sender: player,
+        receiver: null,
+        createdBy: player,
+        room: { id: roomId },
+      });
+
+      await transactionRepository.save(transaction);
+
+      await this.executeMovement(manager, buyValue, player, null);
+
+      const propertyRepository = manager.getRepository(Property);
+
+      const propertyData: DeepPartial<Property> = {
+        roomId,
+        playerId,
+        lotId: lotId ?? undefined,
+        companyId: companyId ?? undefined,
+        subwayStationId: subwayStationId ?? undefined,
+        isMortgaged: false,
+      };
+
+      const property = propertyRepository.create(propertyData);
+
+      await propertyRepository.save(property);
+
+      transaction.property = property;
+      transaction.status = TransactionStatus.COMPLETED;
+      transaction.completedAt = new Date();
+
+      await transactionRepository.save(transaction);
+
+      return {
+        message: 'Propriedade comprada com sucesso!',
+        data: transaction,
+      };
+    });
   }
 }

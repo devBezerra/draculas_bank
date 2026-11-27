@@ -7,6 +7,7 @@ import {
 import { Player } from 'src/modules/player/entities/player.entity';
 import { Room } from 'src/modules/room/entities/room.entity';
 import { BaseEntity } from 'src/shared/entities/base-entity.entity';
+import { Property } from 'src/modules/property/entities/property.entity';
 
 @Entity({ name: 'transaction' })
 export class Transaction extends BaseEntity {
@@ -49,8 +50,12 @@ export class Transaction extends BaseEntity {
   @JoinColumn({ name: 'room_id' })
   room!: Room;
 
+  @ManyToOne(() => Property, { nullable: true })
+  @JoinColumn({ name: 'property_id' })
+  property?: Property | null;
+
   @Column({ type: 'enum', enum: TransactionDescription })
-  description!: string;
+  description!: TransactionDescription;
 
   @Column({ type: 'datetime', nullable: true })
   completedAt?: Date | null;

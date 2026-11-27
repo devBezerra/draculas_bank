@@ -3,9 +3,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
 import { TransactionDescription } from '../../../../shared/enums/transaction.enum';
-import { CreateTransferDto, TransfersService } from '../../transfers.service';
+import {
+  BuyPropertyDto,
+  CreateTransferDto,
+  TransfersService,
+} from '../../transfers.service';
 import { SuccessModalComponent } from '../../../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
 import { PlayersService } from '../../../player/player.service';
+import { BoardItemInterface } from '../../../property/interfaces/board-item.interface';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -13,6 +18,13 @@ interface TransferConfirmationData {
   descriptionLabel: string;
   amount: number;
   receiverName: string;
+}
+
+interface PropertyPurchaseData {
+  propertyId: number;
+  type: BoardItemInterface;
+  title: string;
+  buyValue: number;
 }
 
 @Component({
@@ -26,6 +38,7 @@ export class TransferConfirmationComponent implements OnInit {
   protected transfer: TransferConfirmationData | null = null;
   protected showSuccessModal = false;
   protected player = this.playerService.player();
+  protected purchase: PropertyPurchaseData | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -37,10 +50,22 @@ export class TransferConfirmationComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const navigationState = this.router.getCurrentNavigation()?.extras.state;
-    const state = navigationState ?? history.state;
+    const state =
+      this.router.getCurrentNavigation()?.extras.state ?? history.state;
 
-    this.transfer = state?.['transfer'] ?? null;
+    this.purchase = state?.['purchase'] ?? null;
+
+    if (this.purchase) {
+      this.transfer = {
+        receiverId: null,
+        description: TransactionDescription.BUY,
+        descriptionLabel: `Compra de propriedade: ${this.purchase.title}`,
+        amount: this.purchase.buyValue,
+        receiverName: 'Banco',
+      };
+    } else {
+      this.transfer = state?.['transfer'] ?? null;
+    }
 
     if (!this.transfer) {
       this.cancel();
@@ -48,22 +73,27 @@ export class TransferConfirmationComponent implements OnInit {
     }
 
     if (state?.['passwordConfirmed']) {
-      this.createTransfer();
+      if (this.purchase) {
+        this.createPurchase();
+      } else {
+        this.createTransfer();
+      }
     }
   }
 
   confirm(): void {
-    if (!this.transfer) return;
+    if (!this.transfer || !this.player) return;
 
-    if (!this.player) return;
+    if (this.purchase) {
+      this.confirmPurchase();
+      return;
+    }
 
     const dto: CreateTransferDto = {
-      receiverId: this.transfer.receiverId ?? null,
+      receiverId: this.transfer.receiverId,
       description: this.transfer.description,
       amount: this.transfer.amount,
     };
-
-    console.log(this.player);
 
     if (this.player.disabledPassword) {
       this.transfersService.create(dto).subscribe({
@@ -102,5 +132,39 @@ export class TransferConfirmationComponent implements OnInit {
 
   cancel(): void {
     this.router.navigate(['/game', this.roomId, 'transfers']);
+  }
+
+  private confirmPurchase(): void {
+    if (!this.purchase) return;
+
+    if (this.player && this.player.disabledPassword) {
+      this.createPurchase();
+      return;
+    }
+
+    this.router.navigate(['/game', this.roomId, 'confirmation-password'], {
+      state: {
+        purpose: 'BUY_PROPERTY',
+        purchase: this.purchase,
+      },
+    });
+  }
+
+  private createPurchase(): void {
+    if (!this.purchase) return;
+
+    const dto: BuyPropertyDto = {
+      propertyId: this.purchase.propertyId,
+      type: this.purchase.type,
+    };
+
+    this.transfersService.buyProperty(dto).subscribe({
+      next: () => {
+        this.showSuccessModal = true;
+      },
+      error: (error) => {
+        console.error('Erro ao comprar propriedade:', error);
+      },
+    });
   }
 }

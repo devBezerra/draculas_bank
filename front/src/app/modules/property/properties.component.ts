@@ -8,17 +8,46 @@ import {
   PropertyColor,
 } from '../../shared/enums/property-color.enum';
 import { PropertyCardComponent } from './components/property-card/property-card.component';
+import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
+import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
 
 @Component({
   selector: 'sb-properties',
   standalone: true,
-  imports: [BackArrowComponent, PropertyCardComponent],
+  imports: [BackArrowComponent, PropertyCardComponent, ShortcutButtonComponent],
   templateUrl: './properties.component.html',
 })
 export class PropertiesComponent {
   protected roomId!: number;
   protected properties: BoardItemInterface[] = [];
 
+  protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
+    return [
+      {
+        description: 'Comprar',
+        icon: 'shopping_cart',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        state: {
+          purchase: {
+            propertyId: property.id,
+            type: property.type,
+            title: property.title,
+            buyValue: property.buy_value,
+          },
+        },
+      },
+      {
+        description: 'Detalhes',
+        icon: 'info',
+        path: `/game/${this.roomId}/properties/details`,
+        state: {
+          propertyId: property.id,
+          type: property.type,
+        } as any,
+      },
+    ];
+  }
+  
   constructor(
     private readonly route: ActivatedRoute,
     private propertyService: PropertyService,

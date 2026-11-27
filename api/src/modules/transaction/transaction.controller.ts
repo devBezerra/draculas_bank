@@ -19,18 +19,22 @@ import { CreateChargeDto } from './dtos/create-charge.dto';
 import type { AuthenticatedRequestInterface } from 'src/auth/interfaces/authenticated-request.interface';
 import { RoleGuard } from 'src/auth/guards/roles.guard';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { BuyPropertyDto } from '../property/dto/buy-property.dto';
+import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
+import { Transaction } from './entities/transaction.entity';
 
 @Controller('transactions')
 @UseGuards(JwtAuthGuard, RoleGuard)
 export class TransactionController {
-  constructor(private readonly transactionService: TransactionService) {}
+  constructor(private readonly service: TransactionService) {}
 
   @Post('transfers')
   createTransfer(
     @Req() req: AuthenticatedRequestInterface,
     @Body() dto: CreateTransferDto,
   ) {
-    return this.transactionService.createTransfer(req.user, dto);
+    return this.service.createTransfer(req.user, dto);
   }
 
   @Post('charges')
@@ -38,7 +42,16 @@ export class TransactionController {
     @Req() req: AuthenticatedRequestInterface,
     @Body() dto: CreateChargeDto,
   ) {
-    return this.transactionService.createCharge(req.user, dto);
+    return this.service.createCharge(req.user, dto);
+  }
+
+  @Post('buyProperty')
+  @Roles('PLAYER')
+  async buyProperty(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: BuyPropertyDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return await this.service.buyProperty(req.user, dto);
   }
 
   @Patch(':id/approve')
@@ -46,7 +59,7 @@ export class TransactionController {
     @Req() req: AuthenticatedRequestInterface,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.transactionService.approveCharge(id, req.user);
+    return this.service.approveCharge(id, req.user);
   }
 
   @Patch(':id/reject')
@@ -54,7 +67,7 @@ export class TransactionController {
     @Req() req: AuthenticatedRequestInterface,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.transactionService.rejectCharge(id, req.user);
+    return this.service.rejectCharge(id, req.user);
   }
 
   @Patch(':id/cancel')
@@ -62,7 +75,7 @@ export class TransactionController {
     @Req() req: AuthenticatedRequestInterface,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.transactionService.cancelCharge(id, req.user);
+    return this.service.cancelCharge(id, req.user);
   }
 
   @Get('player')
@@ -78,12 +91,7 @@ export class TransactionController {
     @Query('filter', new DefaultValuePipe(null))
     filter: 'TRANSFER' | 'CHARGE' | null,
   ) {
-    return this.transactionService.findPlayerHistory(
-      req.user,
-      page,
-      limit,
-      filter,
-    );
+    return this.service.findPlayerHistory(req.user, page, limit, filter);
   }
 
   @Get('history')
@@ -96,11 +104,11 @@ export class TransactionController {
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe)
     limit: number,
   ) {
-    return this.transactionService.findRoomHistory(req.user, page, limit);
+    return this.service.findRoomHistory(req.user, page, limit);
   }
 
   @Get('myPendingChargers')
   findPlayerChargerPendent(@Req() req: AuthenticatedRequestInterface) {
-    return this.transactionService.findPlayerChargerPendent(req.user);
+    return this.service.findPlayerChargerPendent(req.user);
   }
 }

@@ -3,7 +3,7 @@ import { BackArrowComponent } from '../../shared/components/back-arrow/back-arro
 import { ActivatedRoute } from '@angular/router';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
-import { TransfersService } from './transfers.service';
+import { TransferConfirmDto, TransfersService } from './transfers.service';
 import { TransactionInterface } from './interfaces/transaction.interface';
 import { DatePipe } from '@angular/common';
 import { getTransferReasonLabel } from '../../shared/helpers/transfer-reason.helper';
@@ -47,19 +47,25 @@ export class TransfersComponent {
         description: 'Pagar Imposto de Renda',
         icon: 'tax',
         path: `/game/${this.roomId}/transfers/confirm`,
-        state: getDefaultTransferState(TransactionDescription.INCOMETAX),
+        state: {
+          transfer: getDefaultTransferState(TransactionDescription.INCOMETAX),
+        },
       },
       {
         description: 'Pagar Taxa de Riqueza',
         icon: 'money',
         path: `/game/${this.roomId}/transfers/confirm`,
-        state: getDefaultTransferState(TransactionDescription.WEALTHTAX),
+        state: {
+          transfer: getDefaultTransferState(TransactionDescription.WEALTHTAX),
+        },
       },
       {
         description: 'Pagar Saída da Prisão',
         icon: 'prison',
         path: `/game/${this.roomId}/transfers/confirm`,
-        state: getDefaultTransferState(TransactionDescription.EXITPRISON),
+        state: {
+          transfer: getDefaultTransferState(TransactionDescription.EXITPRISON),
+        },
       },
     ];
 

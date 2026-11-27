@@ -3,5 +3,6 @@ export interface PlayerInterface {
   cash: number;
   name: string;
   roomId: number;
+  pawn: string;
   disabledPassword: boolean;
 }
