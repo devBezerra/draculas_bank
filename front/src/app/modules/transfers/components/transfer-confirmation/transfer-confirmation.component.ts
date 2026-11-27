@@ -13,6 +13,8 @@ import { TransactionDescription } from '@draculas-bank/shared';
 import { PropertyPurchaseData } from '../../../property/interfaces/property-purchase-data.interface';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
+import { BuildHouseData } from '../../../property/interfaces/build-house-data.interface';
+import { PropertyService } from '../../../property/property.service';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -39,12 +41,14 @@ export class TransferConfirmationComponent implements OnInit {
   protected showSuccessModal = false;
   protected player = this.playerService.player();
   protected purchase: PropertyPurchaseData | null = null;
+  protected buildHouse: BuildHouseData | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly transfersService: TransfersService,
     private readonly playerService: PlayersService,
+    private readonly propertyService: PropertyService,
   ) {
     this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
   }
@@ -54,6 +58,7 @@ export class TransferConfirmationComponent implements OnInit {
       this.router.getCurrentNavigation()?.extras.state ?? history.state;
 
     this.purchase = state?.['purchase'] ?? null;
+    this.buildHouse = state?.['buildHouse'] ?? null;
 
     if (this.purchase) {
       this.transfer = {
@@ -61,6 +66,14 @@ export class TransferConfirmationComponent implements OnInit {
         description: TransactionDescription.BUY,
         descriptionLabel: `Compra de propriedade: ${this.purchase.title}`,
         amount: this.purchase.buyValue,
+        receiverName: 'Banco',
+      };
+    } else if (this.buildHouse) {
+      this.transfer = {
+        receiverId: null,
+        description: TransactionDescription.BUILDHOUSE,
+        descriptionLabel: `Construção de casa: ${this.buildHouse.title}`,
+        amount: this.buildHouse.amount,
         receiverName: 'Banco',
       };
     } else {
@@ -75,6 +88,8 @@ export class TransferConfirmationComponent implements OnInit {
     if (state?.['passwordConfirmed']) {
       if (this.purchase) {
         this.createPurchase();
+      } else if (this.buildHouse) {
+        this.createBuildHouse();
       } else {
         this.createTransfer();
       }
@@ -86,6 +101,11 @@ export class TransferConfirmationComponent implements OnInit {
 
     if (this.purchase) {
       this.confirmPurchase();
+      return;
+    }
+
+    if (this.buildHouse) {
+      this.confirmBuildHouse();
       return;
     }
 
@@ -166,5 +186,38 @@ export class TransferConfirmationComponent implements OnInit {
         console.error('Erro ao comprar propriedade:', error);
       },
     });
+  }
+
+  private confirmBuildHouse(): void {
+    if (!this.buildHouse) return;
+
+    if (this.player && this.player.disabledPassword) {
+      this.createBuildHouse();
+      return;
+    }
+
+    this.router.navigate(['/game', this.roomId, 'confirmation-password'], {
+      state: {
+        purpose: 'BUILD_HOUSE',
+        buildHouse: this.buildHouse,
+      },
+    });
+  }
+
+  private createBuildHouse(): void {
+    if (!this.buildHouse) return;
+
+    this.propertyService
+      .buildHouse({
+        propertyId: this.buildHouse.propertyId,
+      })
+      .subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Erro ao construir casa:', error);
+        },
+      });
   }
 }

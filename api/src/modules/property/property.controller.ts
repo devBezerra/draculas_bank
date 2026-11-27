@@ -1,8 +1,11 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { PropertyService } from './property.service';
 import { BoardItemInterface } from './interface/board-item.interface';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import type { AuthenticatedRequestInterface } from 'src/auth/interfaces/authenticated-request.interface';
+import { Property } from './entities/property.entity';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { BuildHouseDto } from './dto/build-house.dto';
 
 @Controller('property')
 export class PropertyController {
@@ -14,5 +17,23 @@ export class PropertyController {
     @Req() req: AuthenticatedRequestInterface,
   ): Promise<BoardItemInterface[]> {
     return this.service.findAll(req.user.roomId, req.user.playerId!);
+  }
+
+  @Get('my-properties')
+  @UseGuards(JwtAuthGuard)
+  async findMyProperties(
+    @Req() req: AuthenticatedRequestInterface,
+  ): Promise<BoardItemInterface[]> {
+    return this.service.findMyProperties(req.user.roomId!, req.user.playerId!);
+  }
+
+  @Post('build-house')
+  @UseGuards(JwtAuthGuard)
+  @Roles('PLAYER')
+  buildHouse(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: BuildHouseDto,
+  ) {
+    return this.service.buildHouse(req.user, dto);
   }
 }

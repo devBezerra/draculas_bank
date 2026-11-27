@@ -54,10 +54,69 @@
         Construções
       </p>
 
+      <!-- Indicadores de construção -->
+      <div
+        class="mb-3 flex items-center justify-between rounded-lg bg-base-200 p-3"
+      >
+        <div class="flex flex-col gap-2">
+          <span class="text-[10px] font-medium text-base-content/50">
+            Construções atuais
+          </span>
+
+          @if (property.has_hotel) {
+            <div class="flex items-center gap-2">
+              <span class="text-xl">
+                <img
+                  [src]="'assets/icons/hotel.svg'"
+                  alt="hotel-svg"
+                  class="h-6 w-6"
+                />
+              </span>
+              <strong class="text-sm text-primary"
+                >Hotel construído</strong
+              >
+            </div>
+          } @else {
+            <div class="flex items-center gap-1">
+              @for (house of [1, 2, 3, 4]; track house) {
+                <span
+                  class="text-xl transition-opacity"
+                  [class.opacity-100]="house <= (property.house_count ?? 0)"
+                  [class.opacity-20]="house > (property.house_count ?? 0)"
+                >
+                  <img
+                    [src]="'assets/icons/house.svg'"
+                    alt="house-svg"
+                    class="h-6 w-6"
+                  />
+                </span>
+              }
+            </div>
+
+            <span class="text-xs text-base-content/60">
+              {{ property.house_count ?? 0 }} de 4 casas
+            </span>
+          }
+        </div>
+
+        <div
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-base-300"
+        >
+          @if (property.has_hotel) {
+            <span class="text-lg">🏨</span>
+          } @else {
+            <span class="text-sm font-bold text-primary">
+              {{ property.house_count ?? 0 }}/4
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Valores de construção -->
       <div class="grid grid-cols-2 gap-2">
         @if (property.build_house_value !== null) {
           <div class="rounded-lg bg-base-200 p-2">
-            <p class="text-[10px] text-base-content/50">Casa</p>
+            <p class="text-[10px] text-base-content/50">Construir casa</p>
             <strong class="text-xs text-base-content">
               {{ formatCurrency(property.build_house_value) }}
             </strong>
@@ -66,7 +125,7 @@
 
         @if (property.build_hotel_value !== null) {
           <div class="rounded-lg bg-base-200 p-2">
-            <p class="text-[10px] text-base-content/50">Hotel</p>
+            <p class="text-[10px] text-base-content/50">Construir hotel</p>
             <strong class="text-xs text-base-content">
               {{ formatCurrency(property.build_hotel_value) }}
             </strong>

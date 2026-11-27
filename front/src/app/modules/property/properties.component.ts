@@ -3,18 +3,13 @@ import { ActivatedRoute } from '@angular/router';
 import { BackArrowComponent } from '../../shared/components/back-arrow/back-arrow.component';
 import { BoardItemInterface } from './interfaces/board-item.interface';
 import { PropertyService } from './property.service';
-import {
-  PROPERTY_COLOR_HEX,
-  PropertyColor,
-} from '../../shared/enums/property-color.enum';
 import { PropertyCardComponent } from './components/property-card/property-card.component';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
-import { getDefaultTransferState } from '../../shared/constants/transfer-default';
-import { TransferConfirmDto } from '../transfers/transfers.service';
 import { getHentValue } from '../../shared/helpers/pay-hent.helper';
 import { TransactionDescription } from '@draculas-bank/shared';
 import { PlayersService } from '../player/player.service';
+import { getPropertyColor } from '../../shared/helpers/property-color.helper';
 
 @Component({
   selector: 'sb-properties',
@@ -26,6 +21,7 @@ export class PropertiesComponent {
   protected roomId!: number;
   protected properties: BoardItemInterface[] = [];
   private player = this.playerService.player();
+  getPropertyColor = getPropertyColor;
 
   protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
     return [
@@ -45,7 +41,7 @@ export class PropertiesComponent {
       },
       {
         description: 'Pagar Aluguel',
-        icon: 'shopping-cart',
+        icon: 'money',
         path: `/game/${this.roomId}/transfers/confirm`,
         disabled: !property.owner_id || property.owner_id === this.player!.id,
         state: {
@@ -79,11 +75,5 @@ export class PropertiesComponent {
         console.log('Não foi possível encontrar os jogadores', error);
       },
     });
-  }
-
-  protected getPropertyColor(subdivisionId: number | null): string {
-    if (subdivisionId === null) return 'transparent';
-
-    return PROPERTY_COLOR_HEX[subdivisionId as PropertyColor] ?? 'transparent';
   }
 }

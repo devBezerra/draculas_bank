@@ -1,0 +1,51 @@
+<div class="min-h-screen bg-base-200 px-4 py-6">
+  <div class="mx-auto w-full max-w-lg">
+    <div class="mb-6 flex items-center gap-4">
+      <sb-back-arrow [path]="'/game/' + roomId" />
+
+      <div>
+        <h1 class="text-xl font-bold text-base-content">Minhas Propriedades</h1>
+        <p class="text-sm text-base-content/60">
+          Informações das suas propriedades
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-col gap-3">
+      @for (property of properties; track property.id + property.type) {
+        <div class="collapse collapse-arrow border border-base-300 bg-base-100">
+          <input type="radio" name="my-accordion-2" />
+
+          <div
+            class="collapse-title flex min-h-16 items-center gap-3 pr-12 font-semibold"
+          >
+            <div
+              class="h-10 w-1 shrink-0 rounded-full"
+              [style.background-color]="
+                getPropertyColor(property.subdivision_id)
+              "
+            ></div>
+
+            <span class="min-w-0 truncate text-sm text-base-content">
+              {{ property.title }}
+            </span>
+          </div>
+
+          <div class="collapse-content min-h-0">
+            <div class="min-h-0 w-full">
+              <sb-property-card class="block w-full" [property]="property" />
+            </div>
+
+            <section class="mt-4 grid grid-cols-4 gap-4">
+              @for (
+                shortcut of getShortcuts(property);
+                track shortcut.description
+              ) {
+                <sb-shortcut-button [shortcut]="shortcut" class="w-full"/>
+              }
+            </section>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

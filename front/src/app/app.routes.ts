@@ -15,6 +15,7 @@ import { ChargerConfirmationComponent } from './modules/chargers/components/char
 import { PlayersComponent } from './modules/player/players.component';
 import { PropertiesComponent } from './modules/property/properties.component';
 import { PasswordConfirmationComponent } from './shared/components/password-confimation/password-confirmation.component';
+import { MyPropertiesComponent } from './modules/property/components/my-properties/my-properties.component';
 
 export const routes: Routes = [
   {
@@ -54,6 +55,10 @@ export const routes: Routes = [
   {
     path: 'game/:roomId/chargers/confirm',
     component: ChargerConfirmationComponent,
+  },
+  {
+    path: 'game/:roomId/my-properties',
+    component: MyPropertiesComponent,
   },
   {
     path: 'game/:roomId/chargers',

@@ -1,10 +1,27 @@
-import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { BoardItemInterface } from './interface/board-item.interface';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Property } from './entities/property.entity';
+import { AuthenticatedUserInterface } from 'src/auth/interfaces/authenticated-request.interface';
+import { BuildHouseDto } from './dto/build-house.dto';
+import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
+import { Player } from '../player/entities/player.entity';
+import { Lot } from './entities/lot.entity';
 
 @Injectable()
 export class PropertyService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+
+    @InjectRepository(Property)
+    protected readonly repository: Repository<Property>,
+  ) {}
 
   async findAll(
     roomId: number,
@@ -104,5 +121,293 @@ export class PropertyService {
     `,
       [playerId, roomId, playerId, roomId, playerId, roomId],
     );
+  }
+
+  async findMyProperties(
+    roomId: number,
+    playerId: number,
+  ): Promise<BoardItemInterface[]> {
+    return this.dataSource.query(
+      `
+    SELECT
+      c.id,
+      c.order_number,
+      c.title,
+      c.buy_value,
+      NULL AS hent_value,
+      NULL AS hent_one_house_value,
+      NULL AS hent_two_house_value,
+      NULL AS hent_three_house_value,
+      NULL AS hent_four_house_value,
+      NULL AS hent_hotel_value,
+      NULL AS build_house_value,
+      NULL AS build_hotel_value,
+      NULL AS hypothec_value,
+      NULL AS pay_hypothec_value,
+      NULL AS subdivision_id,
+      'COMPANY' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      TRUE AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      NULL AS house_count,
+      NULL AS has_hotel
+    FROM company c
+    INNER JOIN property p
+      ON p.company_id = c.id
+      AND p.room_id = ?
+      AND p.player_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
+
+    UNION ALL
+
+    SELECT
+      l.id,
+      l.order_number,
+      l.title,
+      l.buy_value,
+      l.hent_value,
+      l.hent_one_house_value,
+      l.hent_two_house_value,
+      l.hent_three_house_value,
+      l.hent_four_house_value,
+      l.hent_hotel_value,
+      l.build_house_value,
+      l.build_hotel_value,
+      l.hypothec_value,
+      l.pay_hypothec_value,
+      l.subdivision_id,
+      'LOT' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      TRUE AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      p.house_count,
+      p.has_hotel
+    FROM lot l
+    INNER JOIN property p
+      ON p.lot_id = l.id
+      AND p.room_id = ?
+      AND p.player_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
+
+    UNION ALL
+
+    SELECT
+      s.id,
+      s.order_number,
+      s.title,
+      s.buy_value,
+      NULL AS hent_value,
+      NULL AS hent_one_house_value,
+      NULL AS hent_two_house_value,
+      NULL AS hent_three_house_value,
+      NULL AS hent_four_house_value,
+      NULL AS hent_hotel_value,
+      NULL AS build_house_value,
+      NULL AS build_hotel_value,
+      NULL AS hypothec_value,
+      NULL AS pay_hypothec_value,
+      s.subdivision_id,
+      'SUBWAY_STATION' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      TRUE AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      NULL AS house_count,
+      NULL AS has_hotel
+    FROM subway_station s
+    INNER JOIN property p
+      ON p.subway_station_id = s.id
+      AND p.room_id = ?
+      AND p.player_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
+
+    ORDER BY order_number ASC;
+    `,
+      [roomId, playerId, roomId, playerId, roomId, playerId],
+    );
+  }
+
+  async buildHouse(
+    user: AuthenticatedUserInterface,
+    dto: BuildHouseDto,
+  ): Promise<BaseResponse<Property>> {
+    console.log(dto)
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+
+      if (role !== 'PLAYER' || playerId === null) {
+        throw new ForbiddenException('Apenas jogadores podem construir casas');
+      }
+
+      const players = await this.lockPlayers(manager, [playerId], roomId);
+      const player = players.get(playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado');
+      }
+
+      const property = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .setLock('pessimistic_write')
+        .where('property.id = :propertyId', {
+          propertyId: dto.propertyId,
+        })
+        .andWhere('property.roomId = :roomId', { roomId })
+        .andWhere('property.playerId = :playerId', { playerId })
+        .getOne();
+
+      if (!property) {
+        throw new NotFoundException('Propriedade não encontrada');
+      }
+
+      if (!property.lotId) {
+        throw new BadRequestException('Só é possível construir em terrenos');
+      }
+
+      if (property.isMortgaged) {
+        throw new BadRequestException(
+          'Não é possível construir em uma propriedade hipotecada',
+        );
+      }
+
+      if (property.hasHotel || property.houseCount >= 4) {
+        throw new BadRequestException(
+          'Este terreno já atingiu o limite de construções',
+        );
+      }
+
+      const lot = await manager
+        .getRepository(Lot)
+        .createQueryBuilder('lot')
+        .setLock('pessimistic_read')
+        .where('lot.id = :lotId', { lotId: property.lotId })
+        .getOne();
+
+      if (!lot) {
+        throw new NotFoundException('Terreno não encontrado');
+      }
+
+      const lots = await manager.getRepository(Lot).find({
+        where: { subdivisionId: lot.subdivisionId },
+      });
+
+      const subdivisionProperties = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .setLock('pessimistic_write')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere('property.playerId = :playerId', { playerId })
+        .andWhere('property.lotId IN (:...lotIds)', {
+          lotIds: lots.map((item) => item.id),
+        })
+        .getMany();
+
+      if (subdivisionProperties.length !== lots.length) {
+        throw new BadRequestException(
+          'Você precisa possuir todos os terrenos desta subdivisão para construir',
+        );
+      }
+
+      const minHouses = Math.min(
+        ...subdivisionProperties.map((item) =>
+          item.hasHotel ? 5 : item.houseCount,
+        ),
+      );
+
+      if (property.houseCount > minHouses) {
+        throw new BadRequestException(
+          'Você precisa construir equilibradamente entre os terrenos da subdivisão',
+        );
+      }
+
+      this.validateBalance(player, lot.buildHouseValue);
+
+      await this.executeMovement(manager, lot.buildHouseValue, player, null);
+
+      property.houseCount += 1;
+
+      await manager.getRepository(Property).save(property);
+
+      return {
+        message: 'Casa construída com sucesso!',
+        data: property,
+      };
+    });
+  }
+
+  async lockPlayers(
+    manager: EntityManager,
+    playerIds: Array<number | null>,
+    roomId: number,
+  ): Promise<Map<number, Player>> {
+    const ids = [
+      ...new Set(playerIds.filter((id): id is number => id !== null)),
+    ].sort((a, b) => a - b);
+
+    const players = new Map<number, Player>();
+    for (const id of ids) {
+      const player = await manager
+        .getRepository(Player)
+        .createQueryBuilder('player')
+        .innerJoin('player.room', 'room')
+        .where('player.id = :id', { id })
+        .andWhere('room.id = :roomId', { roomId })
+        .setLock('pessimistic_write')
+        .getOne();
+
+      if (player) {
+        players.set(player.id, player);
+      }
+    }
+    return players;
+  }
+
+  private async executeMovement(
+    manager: EntityManager,
+    amount: number,
+    sender: Player | null,
+    receiver: Player | null,
+  ): Promise<void> {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new BadRequestException('Valor da operação inválido');
+    }
+
+    if (sender) {
+      this.validateBalance(sender, amount);
+
+      sender.cash -= amount;
+
+      await manager.getRepository(Player).save(sender);
+    }
+
+    if (receiver) {
+      receiver.cash += amount;
+
+      if (!Number.isSafeInteger(receiver.cash)) {
+        throw new BadRequestException('Saldo resultante inválido');
+      }
+
+      await manager.getRepository(Player).save(receiver);
+    }
+  }
+
+  private validateBalance(player: Player, amount: number): void {
+    if (player.cash < amount) {
+      throw new BadRequestException(
+        'Saldo insuficiente para realizar a operação',
+      );
+    }
   }
 }

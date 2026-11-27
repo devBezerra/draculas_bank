@@ -4,7 +4,8 @@ import { BackArrowComponent } from '../back-arrow/back-arrow.component';
 import { CreateTransferDto } from '../../../modules/transfers/transfers.service';
 import { PlayersService } from '../../../modules/player/player.service';
 import { ChargersService } from '../../../modules/chargers/chargers.service';
-import { PropertyPurchaseData } from '../../../modules/property/interfaces/property-purchase-data.interface'; 
+import { PropertyPurchaseData } from '../../../modules/property/interfaces/property-purchase-data.interface';
+import { BuildHouseData } from '../../../modules/property/interfaces/build-house-data.interface';
 
 @Component({
   selector: 'sb-password-confirmation',
@@ -16,7 +17,7 @@ export class PasswordConfirmationComponent implements OnInit {
   protected roomId!: number;
   protected dto!: CreateTransferDto;
   protected password: string[] = [];
-
+  protected buildHouse: BuildHouseData | null = null;
   protected purpose: string | null = null;
   protected returnUrl: string | null = null;
   protected chargerId: number | null = null;
@@ -47,6 +48,7 @@ export class PasswordConfirmationComponent implements OnInit {
     this.chargerAction = state?.['action'] ?? null;
     this.dto = state?.['dto'] ?? null;
     this.purchase = state?.['purchase'] ?? null;
+    this.buildHouse = state?.['buildHouse'] ?? null;
   }
 
   protected addNumber(number: number): void {
@@ -109,6 +111,17 @@ export class PasswordConfirmationComponent implements OnInit {
       this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
         state: {
           purchase: this.purchase,
+          passwordConfirmed: true,
+        },
+      });
+
+      return;
+    }
+
+    if (this.purpose === 'BUILD_HOUSE') {
+      this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
+        state: {
+          buildHouse: this.buildHouse,
           passwordConfirmed: true,
         },
       });

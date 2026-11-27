@@ -1,0 +1,104 @@
+import { Component } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
+import { PropertyService } from '../../property.service';
+import { PropertyCardComponent } from '../property-card/property-card.component';
+import { getPropertyColor } from '../../../../shared/helpers/property-color.helper';
+import { BoardItemInterface } from '../../interfaces/board-item.interface';
+import { ShortcutInterface } from '../../../../shared/interfaces/shortcut-button.interface';
+import { ShortcutButtonComponent } from '../../../game/components/shortcut-button/shortcut-button.component';
+
+@Component({
+  selector: 'sb-my-properties',
+  standalone: true,
+  imports: [BackArrowComponent, PropertyCardComponent, ShortcutButtonComponent],
+  templateUrl: './my-properties.component.html',
+})
+export class MyPropertiesComponent {
+  protected roomId!: number;
+  protected properties: any[] = [];
+  getPropertyColor = getPropertyColor;
+
+  protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
+    return [
+      {
+        description: 'Cobrar Aluguel',
+        icon: 'shopping-cart',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !!property.owner_id,
+        state: {
+          purchase: {
+            propertyId: property.id,
+            type: property.type,
+            title: property.title,
+            buyValue: property.buy_value,
+          },
+        } as any,
+      },
+      {
+        description: 'Hipotecar',
+        icon: 'shopping-cart',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !!property.owner_id,
+        state: {
+          purchase: {
+            propertyId: property.id,
+            type: property.type,
+            title: property.title,
+            buyValue: property.buy_value,
+          },
+        } as any,
+      },
+      {
+        description: 'Pagar Hipoteca',
+        icon: 'shopping-cart',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !!property.owner_id,
+        state: {
+          purchase: {
+            propertyId: property.id,
+            type: property.type,
+            title: property.title,
+            buyValue: property.buy_value,
+          },
+        } as any,
+      },
+      {
+        description: 'Construir Casa',
+        icon: 'house',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled:
+          property.type !== 'LOT' ||
+          !!property.has_hotel ||
+          (property.house_count ?? 0) >= 4 ||
+          !!property.is_mortgaged,
+        state: {
+          buildHouse: {
+            propertyId: property.property_id,
+            title: property.title,
+            amount: property.build_house_value,
+          },
+        } as any,
+      },
+    ];
+  }
+
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly propertyService: PropertyService,
+  ) {
+    this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
+    this.getMyProperties();
+  }
+
+  private getMyProperties(): void {
+    this.propertyService.findMyProperties().subscribe({
+      next: (response) => {
+        this.properties = response;
+      },
+      error: (error) => {
+        console.log('Não foi possível encontrar os jogadores', error);
+      },
+    });
+  }
+}

@@ -13,7 +13,8 @@ import { PlayerInterface } from '../player/interfaces/player.interface';
 export class GameComponent {
   private readonly playerService = inject(PlayersService);
   protected roomId!: number;
-  protected path!: string;
+  protected historyPath!: string;
+  protected myPropertiesPath!: string;
   player!: PlayerInterface;
 
   constructor(
@@ -21,7 +22,8 @@ export class GameComponent {
     private readonly router: Router,
   ) {
     this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
-    this.path = `/game/${this.roomId}/history`;
+    this.historyPath = `/game/${this.roomId}/history`;
+    this.myPropertiesPath = `/game/${this.roomId}/my-properties`;
     this.getMe();
   }
 

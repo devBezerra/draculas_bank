@@ -21,4 +21,8 @@ export interface BoardItemInterface {
   owner_name: string | null;
   owner_pawn: string | null;
   is_mine: boolean;
+  has_hotel: boolean;
+  house_count: number;
+  is_mortgaged: boolean;
+  property_id: number;
 }
