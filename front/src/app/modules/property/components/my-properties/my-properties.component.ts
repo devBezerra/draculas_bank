@@ -110,12 +110,13 @@ export class MyPropertiesComponent {
           property.house_count !== 4 ||
           !!property.is_mortgaged,
         state: {
-          buildHotel: {
+          constructionAction: {
             propertyId: property.property_id,
             title: property.title,
-            amount: property.build_hotel_value,
-          },
-        } as any,
+            amount: property.build_hotel_value!,
+            type: 'BUILD_HOTEL',
+          } satisfies ConstructionAction,
+        },
       },
     ];
   }
