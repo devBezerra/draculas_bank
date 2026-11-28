@@ -11,19 +11,23 @@
 
       <div>
         <h1 class="text-2xl font-bold text-base-content">
-          Confirmar transferência
+          {{ confirmationTitle }}
         </h1>
+
         <p class="text-sm text-base-content/60">
-          Confira os dados antes de continuar
+          {{ confirmationSubtitle }}
         </p>
       </div>
     </div>
 
     @if (transfer) {
-      <div class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-lg">
+      <div
+        class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-lg"
+      >
+        <!-- Valor -->
         <div class="mb-6 rounded-xl bg-base-200 px-4 py-6 text-center">
           <p class="mb-2 text-sm font-medium text-base-content/60">
-            Valor da transferência
+            {{ amountLabel }}
           </p>
 
           <h2 class="text-4xl font-bold text-primary">
@@ -32,6 +36,7 @@
         </div>
 
         <div class="space-y-5">
+          <!-- Motivo -->
           <div>
             <p
               class="mb-1 text-xs font-semibold uppercase text-base-content/50"
@@ -46,26 +51,22 @@
 
           <div class="divider my-0"></div>
 
+          <!-- Destinatário / Pagador -->
           <div>
-            <p
-              class="mt-2 mb-1 text-xs font-semibold uppercase text-base-content/50"
-            >
-              Destinatário
-            </p>
-
             <p class="text-base font-semibold text-base-content">
               {{ transfer.receiverName }}
             </p>
           </div>
         </div>
 
+        <!-- Ações -->
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
             class="btn btn-primary flex-1 py-3 font-semibold text-white"
             (click)="confirm()"
           >
-            Confirmar transferência
+            {{ confirmButtonLabel }}
           </button>
 
           <button

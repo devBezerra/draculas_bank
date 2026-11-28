@@ -7,6 +7,7 @@ import { ChargersService } from '../../../modules/chargers/chargers.service';
 import { PropertyPurchaseData } from '../../../modules/property/interfaces/property-purchase-data.interface';
 import { BuildHouseData } from '../../../modules/property/interfaces/build-house-data.interface';
 import { BuildHotelData } from '../../../modules/property/interfaces/build-hotel-data.interface';
+import { ConstructionAction } from '../../../modules/property/interfaces/construction-action.interface';
 
 @Component({
   selector: 'sb-password-confirmation',
@@ -18,8 +19,7 @@ export class PasswordConfirmationComponent implements OnInit {
   protected roomId!: number;
   protected dto!: CreateTransferDto;
   protected password: string[] = [];
-  protected buildHouse: BuildHouseData | null = null;
-  protected buildHotel: BuildHotelData | null = null;
+  protected constructionAction: ConstructionAction | null = null;
   protected purpose: string | null = null;
   protected returnUrl: string | null = null;
   protected chargerId: number | null = null;
@@ -50,8 +50,7 @@ export class PasswordConfirmationComponent implements OnInit {
     this.chargerAction = state?.['action'] ?? null;
     this.dto = state?.['dto'] ?? null;
     this.purchase = state?.['purchase'] ?? null;
-    this.buildHouse = state?.['buildHouse'] ?? null;
-    this.buildHotel = state?.['buildHotel'] ?? null;
+    this.constructionAction = state?.['constructionAction'] ?? null;
   }
 
   protected addNumber(number: number): void {
@@ -110,39 +109,24 @@ export class PasswordConfirmationComponent implements OnInit {
       return;
     }
 
-    if (this.purpose === 'BUY_PROPERTY') {
-      this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
-        state: {
-          purchase: this.purchase,
-          passwordConfirmed: true,
+    if (this.purpose === 'CONSTRUCTION_ACTION') {
+      this.playerService.validatePassword(password).subscribe({
+        next: () => {
+          this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
+            state: {
+              constructionAction: this.constructionAction,
+              passwordConfirmed: true,
+            },
+          });
+        },
+        error: (error) => {
+          console.error('Senha inválida:', error);
         },
       });
 
       return;
     }
 
-    if (this.purpose === 'BUILD_HOUSE') {
-      this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
-        state: {
-          buildHouse: this.buildHouse,
-          passwordConfirmed: true,
-        },
-      });
-
-      return;
-    }
-
-    if (this.purpose === 'BUILD_HOTEL') {
-      this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
-        state: {
-          buildHotel: this.buildHotel,
-          passwordConfirmed: true,
-        },
-      });
-
-      return;
-    }
-    
     if (!this.dto) return;
 
     this.playerService.validatePassword(password).subscribe({

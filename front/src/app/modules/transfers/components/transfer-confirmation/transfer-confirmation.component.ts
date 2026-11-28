@@ -13,9 +13,11 @@ import { TransactionDescription } from '@draculas-bank/shared';
 import { PropertyPurchaseData } from '../../../property/interfaces/property-purchase-data.interface';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { BuildHouseData } from '../../../property/interfaces/build-house-data.interface';
 import { PropertyService } from '../../../property/property.service';
-import { BuildHotelData } from '../../../property/interfaces/build-hotel-data.interface';
+import {
+  ConstructionAction,
+  ConstructionActionType,
+} from '../../../property/interfaces/construction-action.interface';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -42,8 +44,7 @@ export class TransferConfirmationComponent implements OnInit {
   protected showSuccessModal = false;
   protected player = this.playerService.player();
   protected purchase: PropertyPurchaseData | null = null;
-  protected buildHouse: BuildHouseData | null = null;
-  protected buildHotel: BuildHotelData | null = null;
+  protected constructionAction: ConstructionAction | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -60,8 +61,7 @@ export class TransferConfirmationComponent implements OnInit {
       this.router.getCurrentNavigation()?.extras.state ?? history.state;
 
     this.purchase = state?.['purchase'] ?? null;
-    this.buildHouse = state?.['buildHouse'] ?? null;
-    this.buildHotel = state?.['buildHotel'] ?? null;
+    this.constructionAction = state?.['constructionAction'] ?? null;
 
     if (this.purchase) {
       this.transfer = {
@@ -71,24 +71,31 @@ export class TransferConfirmationComponent implements OnInit {
         amount: this.purchase.buyValue,
         receiverName: 'Banco',
       };
-    } else if (this.buildHouse) {
+    } else if (this.constructionAction) {
+      const labels: Record<ConstructionActionType, string> = {
+        BUILD_HOUSE: 'Construção de casa',
+        BUILD_HOTEL: 'Construção de hotel',
+        SELL_HOUSE: 'Venda de casa',
+        SELL_HOTEL: 'Venda de hotel',
+      };
+
+      const descriptions: Record<
+        ConstructionActionType,
+        TransactionDescription
+      > = {
+        BUILD_HOUSE: TransactionDescription.BUILDHOUSE,
+        BUILD_HOTEL: TransactionDescription.BUILDHOTEL,
+        SELL_HOUSE: TransactionDescription.SELLHOUSE,
+        SELL_HOTEL: TransactionDescription.SELLHOTEL,
+      };
+
       this.transfer = {
         receiverId: null,
-        description: TransactionDescription.BUILDHOUSE,
-        descriptionLabel: `Construção de casa: ${this.buildHouse.title}`,
-        amount: this.buildHouse.amount,
+        description: descriptions[this.constructionAction.type],
+        descriptionLabel: `${labels[this.constructionAction.type]}: ${this.constructionAction.title}`,
+        amount: this.constructionAction.amount,
         receiverName: 'Banco',
       };
-    } else if (this.buildHotel) {
-      this.transfer = {
-        receiverId: null,
-        description: TransactionDescription.BUILDHOTEL,
-        descriptionLabel: `Construção de hotel: ${this.buildHotel.title}`,
-        amount: this.buildHotel.amount,
-        receiverName: 'Banco',
-      };
-    } else if (this.buildHotel) {
-      this.createBuildHotel();
     } else {
       this.transfer = state?.['transfer'] ?? null;
     }
@@ -101,10 +108,8 @@ export class TransferConfirmationComponent implements OnInit {
     if (state?.['passwordConfirmed']) {
       if (this.purchase) {
         this.createPurchase();
-      } else if (this.buildHouse) {
-        this.createBuildHouse();
-      } else if (this.buildHotel) {
-        this.createBuildHotel();
+      } else if (this.constructionAction) {
+        this.createConstructionAction();
       } else {
         this.createTransfer();
       }
@@ -119,16 +124,10 @@ export class TransferConfirmationComponent implements OnInit {
       return;
     }
 
-    if (this.buildHouse) {
-      this.confirmBuildHouse();
+    if (this.constructionAction) {
+      this.confirmConstructionAction();
       return;
     }
-
-    if (this.buildHotel) {
-      this.confirmBuildHotel();
-      return;
-    }
-
     const dto: CreateTransferDto = {
       receiverId: this.transfer.receiverId,
       description: this.transfer.description,
@@ -208,69 +207,93 @@ export class TransferConfirmationComponent implements OnInit {
     });
   }
 
-  private confirmBuildHouse(): void {
-    if (!this.buildHouse) return;
+  private confirmConstructionAction(): void {
+    if (!this.constructionAction) return;
 
-    if (this.player && this.player.disabledPassword) {
-      this.createBuildHouse();
+    if (this.player?.disabledPassword) {
+      this.createConstructionAction();
       return;
     }
 
     this.router.navigate(['/game', this.roomId, 'confirmation-password'], {
       state: {
-        purpose: 'BUILD_HOUSE',
-        buildHouse: this.buildHouse,
+        purpose: 'CONSTRUCTION_ACTION',
+        constructionAction: this.constructionAction,
       },
     });
   }
 
-  private createBuildHouse(): void {
-    if (!this.buildHouse) return;
+  private createConstructionAction(): void {
+    if (!this.constructionAction) return;
 
-    this.propertyService
-      .buildHouse({
-        propertyId: this.buildHouse.propertyId,
-      })
-      .subscribe({
-        next: () => {
-          this.showSuccessModal = true;
-        },
-        error: (error) => {
-          console.error('Erro ao construir casa:', error);
-        },
-      });
+    const { type, propertyId } = this.constructionAction;
+
+    const actions = {
+      BUILD_HOUSE: () => this.propertyService.buildHouse({ propertyId }),
+      BUILD_HOTEL: () => this.propertyService.buildHotel({ propertyId }),
+      SELL_HOUSE: () => this.propertyService.sellHouse({ propertyId }),
+      SELL_HOTEL: () => this.propertyService.sellHotel({ propertyId }),
+    };
+
+    actions[type]().subscribe({
+      next: () => {
+        this.showSuccessModal = true;
+      },
+      error: (error) => {
+        console.error('Erro na operação de construção:', error);
+      },
+    });
   }
 
-  private confirmBuildHotel(): void {
-    if (!this.buildHotel) return;
-
-    if (this.player && this.player.disabledPassword) {
-      this.createBuildHotel();
-      return;
+  protected get confirmationTitle(): string {
+    if (this.constructionAction) {
+      return this.constructionAction.type.startsWith('SELL_')
+        ? 'Confirmar venda'
+        : 'Confirmar construção';
     }
 
-    this.router.navigate(['/game', this.roomId, 'confirmation-password'], {
-      state: {
-        purpose: 'BUILD_HOTEL',
-        buildHotel: this.buildHotel,
-      },
-    });
+    if (this.purchase) {
+      return 'Confirmar compra';
+    }
+
+    return 'Confirmar transferência';
   }
 
-  private createBuildHotel(): void {
-    if (!this.buildHotel) return;
+  protected get confirmationSubtitle(): string {
+    if (this.constructionAction?.type.startsWith('SELL_')) {
+      return 'Confira os valores que serão recebidos pela venda';
+    }
 
-    this.propertyService
-      .buildHotel({
-        propertyId: this.buildHotel.propertyId,
-      })
-      .subscribe({
-        next: () => {
-          this.showSuccessModal = true;
-        },
-        error: (error) => {
-          console.error('Erro ao construir hotel:', error);
-        },
-      });
+    if (this.constructionAction) {
+      return 'Confira os valores antes de realizar a construção';
+    }
+
+    if (this.purchase) {
+      return 'Confira os dados antes de comprar a propriedade';
+    }
+
+    return 'Confira os dados antes de continuar';
+  }
+
+  protected get amountLabel(): string {
+    return this.constructionAction?.type.startsWith('SELL_')
+      ? 'Valor que você vai receber'
+      : 'Valor da operação';
+  }
+
+  protected get confirmButtonLabel(): string {
+    if (this.constructionAction?.type.startsWith('SELL_')) {
+      return 'Confirmar venda';
+    }
+
+    if (this.constructionAction) {
+      return 'Confirmar construção';
+    }
+
+    if (this.purchase) {
+      return 'Confirmar compra';
+    }
+
+    return 'Confirmar transferência';
   }
 }

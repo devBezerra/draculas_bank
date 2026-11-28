@@ -7,6 +7,7 @@ import { getPropertyColor } from '../../../../shared/helpers/property-color.help
 import { BoardItemInterface } from '../../interfaces/board-item.interface';
 import { ShortcutInterface } from '../../../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../../../game/components/shortcut-button/shortcut-button.component';
+import { ConstructionAction } from '../../interfaces/construction-action.interface';
 
 @Component({
   selector: 'sb-my-properties',
@@ -59,12 +60,45 @@ export class MyPropertiesComponent {
           (property.house_count ?? 0) >= 4 ||
           !!property.is_mortgaged,
         state: {
-          buildHouse: {
+          constructionAction: {
             propertyId: property.property_id,
             title: property.title,
-            amount: property.build_house_value,
-          },
-        } as any,
+            amount: property.build_house_value!,
+            type: 'BUILD_HOUSE',
+          } satisfies ConstructionAction,
+        },
+      },
+      {
+        description: 'Vender Casa',
+        icon: 'house',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled:
+          property.type !== 'LOT' ||
+          !!property.has_hotel ||
+          (property.house_count ?? 0) <= 0 ||
+          !!property.is_mortgaged,
+        state: {
+          constructionAction: {
+            propertyId: property.property_id,
+            title: property.title,
+            amount: Math.floor(property.build_house_value! / 2),
+            type: 'SELL_HOUSE',
+          } satisfies ConstructionAction,
+        },
+      },
+      {
+        description: 'Vender Hotel',
+        icon: 'hotel',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled: !property.has_hotel,
+        state: {
+          constructionAction: {
+            propertyId: property.property_id,
+            title: property.title,
+            amount: Math.floor(property.build_house_value! / 2),
+            type: 'SELL_HOTEL',
+          } satisfies ConstructionAction,
+        },
       },
       {
         description: 'Construir hotel',

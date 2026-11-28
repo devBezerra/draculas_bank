@@ -2,11 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environments';
-interface BuildHouseDto {
-  propertyId: number;
-}
-
-interface BuildHotelDto {
+interface ConstructionOperationDto {
   propertyId: number;
 }
 
@@ -25,11 +21,19 @@ export class PropertyService {
     return this.http.get(`${this.url}/my-properties`);
   }
 
-  buildHouse(dto: BuildHouseDto) {
+  buildHouse(dto: ConstructionOperationDto) {
     return this.http.post(`${this.url}/build-house`, dto);
   }
 
-  buildHotel(dto: BuildHotelDto) {
+  buildHotel(dto: ConstructionOperationDto) {
     return this.http.post(`${this.url}/build-hotel`, dto);
+  }
+
+  sellHouse(dto: ConstructionOperationDto) {
+    return this.http.post(`${this.url}/sell-house`, dto);
+  }
+
+  sellHotel(dto: ConstructionOperationDto) {
+    return this.http.post(`${this.url}/sell-hotel`, dto);
   }
 }

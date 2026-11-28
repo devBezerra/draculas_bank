@@ -14,7 +14,9 @@
     <section class="mb-6">
       <div class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-md">
         <div class="mb-4">
-          <h2 class="text-lg font-bold text-base-content">Evolução do seu saldo</h2>
+          <h2 class="text-lg font-bold text-base-content">
+            Evolução do seu saldo
+          </h2>
         </div>
 
         <div class="relative h-64 w-full">
@@ -70,7 +72,7 @@
                 <span class="truncate text-xs text-base-content/60">
                   {{
                     transaction.receiver?.id === playerService.player()?.id
-                      ? transaction.sender.name
+                      ? (transaction.sender?.name ?? "Banco")
                       : (transaction.receiver?.name ?? "Banco")
                   }}
                 </span>

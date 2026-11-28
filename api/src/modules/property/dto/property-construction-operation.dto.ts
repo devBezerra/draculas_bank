@@ -1,6 +1,6 @@
 import { IsInt, Min } from 'class-validator';
 
-export class BuildHouseDto {
+export class PropertyConstructionOperationDto {
   @IsInt()
   @Min(1)
   propertyId!: number;

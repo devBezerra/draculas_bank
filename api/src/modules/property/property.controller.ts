@@ -4,15 +4,14 @@ import { BoardItemInterface } from './interface/board-item.interface';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import type { AuthenticatedRequestInterface } from 'src/auth/interfaces/authenticated-request.interface';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { BuildHouseDto } from './dto/build-house.dto';
-import { BuildHotelDto } from './dto/build-hotel.dto';
+import { PropertyConstructionOperationDto } from './dto/property-construction-operation.dto';
 
 @Controller('property')
+@UseGuards(JwtAuthGuard)
 export class PropertyController {
   constructor(private readonly service: PropertyService) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard)
   async findAll(
     @Req() req: AuthenticatedRequestInterface,
   ): Promise<BoardItemInterface[]> {
@@ -20,7 +19,6 @@ export class PropertyController {
   }
 
   @Get('my-properties')
-  @UseGuards(JwtAuthGuard)
   async findMyProperties(
     @Req() req: AuthenticatedRequestInterface,
   ): Promise<BoardItemInterface[]> {
@@ -28,11 +26,10 @@ export class PropertyController {
   }
 
   @Post('build-house')
-  @UseGuards(JwtAuthGuard)
   @Roles('PLAYER')
   buildHouse(
     @Req() req: AuthenticatedRequestInterface,
-    @Body() dto: BuildHouseDto,
+    @Body() dto: PropertyConstructionOperationDto,
   ) {
     return this.service.buildHouse(req.user, dto);
   }
@@ -42,8 +39,26 @@ export class PropertyController {
   @Roles('PLAYER')
   async buildHotel(
     @Req() req: AuthenticatedRequestInterface,
-    @Body() dto: BuildHotelDto,
+    @Body() dto: PropertyConstructionOperationDto,
   ) {
     return this.service.buildHotel(req.user, dto);
+  }
+
+  @Post('sell-house')
+  @Roles('PLAYER')
+  sellHouse(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: PropertyConstructionOperationDto,
+  ) {
+    return this.service.sellHouse(req.user, dto);
+  }
+
+  @Post('sell-hotel')
+  @Roles('PLAYER')
+  sellHotel(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: PropertyConstructionOperationDto,
+  ) {
+    return this.service.sellHotel(req.user, dto);
   }
 }

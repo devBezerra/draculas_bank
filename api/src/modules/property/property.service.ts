@@ -9,11 +9,17 @@ import { BoardItemInterface } from './interface/board-item.interface';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Property } from './entities/property.entity';
 import { AuthenticatedUserInterface } from 'src/auth/interfaces/authenticated-request.interface';
-import { BuildHouseDto } from './dto/build-house.dto';
 import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
 import { Player } from '../player/entities/player.entity';
 import { Lot } from './entities/lot.entity';
-import { BuildHotelDto } from './dto/build-hotel.dto';
+import { PropertyConstructionOperationDto } from './dto/property-construction-operation.dto';
+import { Transaction } from '../transaction/entities/transaction.entity';
+import {
+  TransactionDescription,
+  TransactionStatus,
+  TransactionType,
+} from '@draculas-bank/shared';
+import { Room } from '../room/entities/room.entity';
 
 @Injectable()
 export class PropertyService {
@@ -253,7 +259,7 @@ export class PropertyService {
 
   async buildHouse(
     user: AuthenticatedUserInterface,
-    dto: BuildHouseDto,
+    dto: PropertyConstructionOperationDto,
   ): Promise<BaseResponse<Property>> {
     return this.dataSource.transaction(async (manager) => {
       const { playerId, roomId, role } = user;
@@ -352,6 +358,20 @@ export class PropertyService {
 
       await manager.getRepository(Property).save(property);
 
+      const transaction = manager.getRepository(Transaction).create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.COMPLETED,
+        amount: lot.buildHouseValue,
+        description: TransactionDescription.BUILDHOUSE,
+        sender: player,
+        receiver: null,
+        createdBy: null,
+        room: { id: roomId } as Room,
+        completedAt: new Date(),
+      });
+
+      await manager.getRepository(Transaction).save(transaction);
+
       return {
         message: 'Casa construída com sucesso!',
         data: property,
@@ -361,7 +381,7 @@ export class PropertyService {
 
   async buildHotel(
     user: AuthenticatedUserInterface,
-    dto: BuildHotelDto,
+    dto: PropertyConstructionOperationDto,
   ): Promise<BaseResponse<Property>> {
     return this.dataSource.transaction(async (manager) => {
       const { playerId, roomId, role } = user;
@@ -450,7 +470,6 @@ export class PropertyService {
         );
       }
 
-      // Todos os terrenos precisam ter quatro casas ou um hotel
       const subdivisionIsReady = lots.every((item) => {
         const property = propertyByLot.get(item.id);
 
@@ -481,6 +500,20 @@ export class PropertyService {
       property.hasHotel = true;
 
       await manager.getRepository(Property).save(property);
+
+      const transaction = manager.getRepository(Transaction).create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.COMPLETED,
+        amount: lot!.buildHotelValue,
+        description: TransactionDescription.BUILDHOTEL,
+        sender: player,
+        receiver: null,
+        createdBy: null,
+        room: { id: roomId } as Room,
+        completedAt: new Date(),
+      });
+
+      await manager.getRepository(Transaction).save(transaction);
 
       return {
         message: 'Hotel construído com sucesso!',
@@ -551,5 +584,285 @@ export class PropertyService {
         'Saldo insuficiente para realizar a operação',
       );
     }
+  }
+
+  async sellHouse(
+    user: AuthenticatedUserInterface,
+    dto: PropertyConstructionOperationDto,
+  ): Promise<BaseResponse<Property>> {
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+
+      if (role !== 'PLAYER' || playerId === null) {
+        throw new ForbiddenException('Apenas jogadores podem vender casas');
+      }
+
+      const players = await this.lockPlayers(manager, [playerId], roomId);
+      const player = players.get(playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado');
+      }
+
+      // Busca a propriedade selecionada
+      const targetProperty = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .innerJoinAndSelect('property.lot', 'lot')
+        .where('property.id = :propertyId', {
+          propertyId: dto.propertyId,
+        })
+        .andWhere('property.roomId = :roomId', { roomId })
+        .andWhere('property.playerId = :playerId', { playerId })
+        .getOne();
+
+      if (!targetProperty) {
+        throw new NotFoundException('Terreno não encontrado');
+      }
+
+      if (targetProperty.isMortgaged) {
+        throw new BadRequestException(
+          'Não é possível vender construções de um terreno hipotecado',
+        );
+      }
+
+      if (targetProperty.hasHotel) {
+        throw new BadRequestException('Venda o hotel antes de vender as casas');
+      }
+
+      if (targetProperty.houseCount <= 0) {
+        throw new BadRequestException(
+          'Este terreno não possui casas para vender',
+        );
+      }
+
+      const lot = targetProperty.lot;
+
+      // Busca todos os terrenos do mesmo grupo de cor
+      const lots = await manager.getRepository(Lot).find({
+        where: { subdivisionId: lot!.subdivisionId },
+      });
+
+      if (!lots.length) {
+        throw new BadRequestException('Grupo de terrenos não encontrado');
+      }
+
+      const lotIds = lots.map((item) => item.id);
+
+      // Bloqueia as propriedades do grupo para evitar vendas simultâneas
+      const groupProperties = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .setLock('pessimistic_write')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere('property.lotId IN (:...lotIds)', { lotIds })
+        .orderBy('property.id', 'ASC')
+        .getMany();
+
+      const propertyByLot = new Map(
+        groupProperties.map((property) => [property.lotId, property]),
+      );
+
+      // Verifica se o jogador possui todo o grupo
+      const ownsEntireSubdivision = lots.every((item) => {
+        const property = propertyByLot.get(item.id);
+        return property?.playerId === playerId;
+      });
+
+      if (!ownsEntireSubdivision) {
+        throw new BadRequestException(
+          'Você precisa possuir todos os terrenos do grupo para vender construções',
+        );
+      }
+
+      // Verifica a regra de venda equilibrada
+      const maxConstructionCount = Math.max(
+        ...lots.map((item) => {
+          const property = propertyByLot.get(item.id)!;
+
+          return property.hasHotel ? 5 : property.houseCount;
+        }),
+      );
+
+      if (targetProperty.houseCount < maxConstructionCount) {
+        throw new BadRequestException(
+          'Você precisa vender primeiro as casas dos terrenos com mais construções',
+        );
+      }
+
+      // Calcula metade do valor de construção
+      const refundAmount = Math.floor(lot!.buildHouseValue / 2);
+
+      // Devolve o dinheiro ao jogador
+      const transaction = manager.getRepository(Transaction).create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.COMPLETED,
+        amount: refundAmount,
+        description: TransactionDescription.SELLHOUSE,
+        sender: null,
+        receiver: player,
+        createdBy: null,
+        room: { id: roomId } as Room,
+        completedAt: new Date(),
+      });
+
+      await manager.getRepository(Transaction).save(transaction);
+
+      player.cash += refundAmount;
+      await manager.getRepository(Player).save(player);
+
+      // Remove uma casa
+      targetProperty.houseCount -= 1;
+
+      await manager.getRepository(Property).save(targetProperty);
+
+      return {
+        message: 'Casa vendida com sucesso!',
+        data: targetProperty,
+      };
+    });
+  }
+
+  async sellHotel(
+    user: AuthenticatedUserInterface,
+    dto: PropertyConstructionOperationDto,
+  ): Promise<BaseResponse<Property>> {
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+
+      if (role !== 'PLAYER' || playerId === null) {
+        throw new ForbiddenException('Apenas jogadores podem vender hotéis');
+      }
+
+      const players = await this.lockPlayers(manager, [playerId], roomId);
+      const player = players.get(playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado');
+      }
+
+      // Busca a propriedade e seu terreno
+      const targetProperty = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .innerJoinAndSelect('property.lot', 'lot')
+        .where('property.id = :propertyId', {
+          propertyId: dto.propertyId,
+        })
+        .andWhere('property.roomId = :roomId', { roomId })
+        .andWhere('property.playerId = :playerId', { playerId })
+        .getOne();
+
+      if (!targetProperty) {
+        throw new NotFoundException('Terreno não encontrado');
+      }
+
+      const lot = targetProperty.lot;
+
+      // Busca todos os terrenos da subdivisão
+      const lots = await manager.getRepository(Lot).find({
+        where: {
+          subdivisionId: lot!.subdivisionId,
+        },
+      });
+
+      if (!lots.length) {
+        throw new BadRequestException('Grupo de terrenos inválido');
+      }
+
+      const lotIds = lots.map((item) => item.id);
+
+      // Bloqueia as propriedades do grupo
+      const groupProperties = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .setLock('pessimistic_write')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere('property.lotId IN (:...lotIds)', { lotIds })
+        .orderBy('property.id', 'ASC')
+        .getMany();
+
+      const propertyByLot = new Map(
+        groupProperties.map((property) => [property.lotId, property]),
+      );
+
+      // Verifica se possui toda a subdivisão
+      const ownsEntireSubdivision = lots.every((item) => {
+        const property = propertyByLot.get(item.id);
+        return property?.playerId === playerId;
+      });
+
+      if (!ownsEntireSubdivision) {
+        throw new BadRequestException(
+          'Você precisa possuir todos os terrenos deste grupo para vender um hotel',
+        );
+      }
+
+      const property = propertyByLot.get(lot!.id)!;
+
+      if (!property.hasHotel) {
+        throw new BadRequestException(
+          'Este terreno não possui um hotel para vender',
+        );
+      }
+
+      if (property.isMortgaged) {
+        throw new BadRequestException(
+          'Não é possível vender construções de um terreno hipotecado',
+        );
+      }
+
+      // Hotel conta como 5 construções para a regra de venda equilibrada
+      const maxConstructionCount = Math.max(
+        ...lots.map((item) => {
+          const groupProperty = propertyByLot.get(item.id)!;
+
+          return groupProperty.hasHotel ? 5 : groupProperty.houseCount;
+        }),
+      );
+
+      const targetConstructionCount = property.hasHotel
+        ? 5
+        : property.houseCount;
+
+      if (targetConstructionCount < maxConstructionCount) {
+        throw new BadRequestException(
+          'Você precisa vender primeiro as construções dos terrenos com mais construções',
+        );
+      }
+
+      // Devolve 50% do valor de construção do hotel
+      const refundAmount = Math.floor(lot!.buildHotelValue / 2);
+
+      player.cash += refundAmount;
+
+      await manager.getRepository(Player).save(player);
+
+      // Converte o hotel novamente em quatro casas
+      property.hasHotel = false;
+      property.houseCount = 4;
+
+      await manager.getRepository(Property).save(property);
+
+      // Registra a devolução do banco para o jogador
+      const transaction = manager.getRepository(Transaction).create({
+        type: TransactionType.TRANSFER,
+        status: TransactionStatus.COMPLETED,
+        amount: refundAmount,
+        description: TransactionDescription.SELLHOTEL,
+        sender: null,
+        receiver: player,
+        createdBy: null,
+        room: { id: roomId } as Room,
+        completedAt: new Date(),
+      });
+
+      await manager.getRepository(Transaction).save(transaction);
+
+      return {
+        message: 'Hotel vendido com sucesso!',
+        data: property,
+      };
+    });
   }
 }

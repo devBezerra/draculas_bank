@@ -56,12 +56,22 @@ export const reasons: TransferReason[] = [
   },
   {
     value: TransactionDescription.BUILDHOUSE,
-    label: 'Construir casa',
+    label: 'Construção de casa',
     allowedRecipients: ['bank'],
   },
   {
     value: TransactionDescription.BUILDHOTEL,
-    label: 'Construir hotel',
+    label: 'Construção de hotel',
+    allowedRecipients: ['bank'],
+  },
+  {
+    value: TransactionDescription.SELLHOUSE,
+    label: 'Venda de casa',
+    allowedRecipients: ['bank'],
+  },
+  {
+    value: TransactionDescription.SELLHOTEL,
+    label: 'Venda de hotel',
     allowedRecipients: ['bank'],
   },
 ];
