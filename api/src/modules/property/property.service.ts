@@ -13,6 +13,7 @@ import { BuildHouseDto } from './dto/build-house.dto';
 import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
 import { Player } from '../player/entities/player.entity';
 import { Lot } from './entities/lot.entity';
+import { BuildHotelDto } from './dto/build-hotel.dto';
 
 @Injectable()
 export class PropertyService {
@@ -29,95 +30,107 @@ export class PropertyService {
   ): Promise<BoardItemInterface[]> {
     return this.dataSource.query(
       `
-      SELECT
-        c.id,
-        c.order_number,
-        c.title,
-        c.buy_value,
-        NULL AS hent_value,
-        NULL AS hent_one_house_value,
-        NULL AS hent_two_house_value,
-        NULL AS hent_three_house_value,
-        NULL AS hent_four_house_value,
-        NULL AS hent_hotel_value,
-        NULL AS build_house_value,
-        NULL AS build_hotel_value,
-        NULL AS hypothec_value,
-        NULL AS pay_hypothec_value,
-        NULL AS subdivision_id,
-        'COMPANY' AS type,
-        p.player_id AS owner_id,
-        pl.name AS owner_name,
-        pl.pawn AS owner_pawn,
-        COALESCE(p.player_id = ?, FALSE) AS is_mine
-      FROM company c
-      LEFT JOIN property p
-        ON p.company_id = c.id
-        AND p.room_id = ?
-      LEFT JOIN player pl
-        ON pl.id = p.player_id
+    SELECT
+      c.id,
+      c.order_number,
+      c.title,
+      c.buy_value,
+      NULL AS hent_value,
+      NULL AS hent_one_house_value,
+      NULL AS hent_two_house_value,
+      NULL AS hent_three_house_value,
+      NULL AS hent_four_house_value,
+      NULL AS hent_hotel_value,
+      NULL AS build_house_value,
+      NULL AS build_hotel_value,
+      NULL AS hypothec_value,
+      NULL AS pay_hypothec_value,
+      NULL AS subdivision_id,
+      'COMPANY' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      COALESCE(p.player_id = ?, FALSE) AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      NULL AS house_count,
+      NULL AS has_hotel
+    FROM company c
+    LEFT JOIN property p
+      ON p.company_id = c.id
+      AND p.room_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
 
-      UNION ALL
+    UNION ALL
 
-      SELECT
-        l.id,
-        l.order_number,
-        l.title,
-        l.buy_value,
-        l.hent_value,
-        l.hent_one_house_value,
-        l.hent_two_house_value,
-        l.hent_three_house_value,
-        l.hent_four_house_value,
-        l.hent_hotel_value,
-        l.build_house_value,
-        l.build_hotel_value,
-        l.hypothec_value,
-        l.pay_hypothec_value,
-        l.subdivision_id,
-        'LOT' AS type,
-        p.player_id AS owner_id,
-        pl.name AS owner_name,
-        pl.pawn AS owner_pawn,
-        COALESCE(p.player_id = ?, FALSE) AS is_mine
-      FROM lot l
-      LEFT JOIN property p
-        ON p.lot_id = l.id
-        AND p.room_id = ?
-      LEFT JOIN player pl
-        ON pl.id = p.player_id
+    SELECT
+      l.id,
+      l.order_number,
+      l.title,
+      l.buy_value,
+      l.hent_value,
+      l.hent_one_house_value,
+      l.hent_two_house_value,
+      l.hent_three_house_value,
+      l.hent_four_house_value,
+      l.hent_hotel_value,
+      l.build_house_value,
+      l.build_hotel_value,
+      l.hypothec_value,
+      l.pay_hypothec_value,
+      l.subdivision_id,
+      'LOT' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      COALESCE(p.player_id = ?, FALSE) AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      p.house_count,
+      p.has_hotel
+    FROM lot l
+    LEFT JOIN property p
+      ON p.lot_id = l.id
+      AND p.room_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
 
-      UNION ALL
+    UNION ALL
 
-      SELECT
-        s.id,
-        s.order_number,
-        s.title,
-        s.buy_value,
-        NULL AS hent_value,
-        NULL AS hent_one_house_value,
-        NULL AS hent_two_house_value,
-        NULL AS hent_three_house_value,
-        NULL AS hent_four_house_value,
-        NULL AS hent_hotel_value,
-        NULL AS build_house_value,
-        NULL AS build_hotel_value,
-        NULL AS hypothec_value,
-        NULL AS pay_hypothec_value,
-        s.subdivision_id,
-        'SUBWAY_STATION' AS type,
-        p.player_id AS owner_id,
-        pl.name AS owner_name,
-        pl.pawn AS owner_pawn,
-        COALESCE(p.player_id = ?, FALSE) AS is_mine
-      FROM subway_station s
-      LEFT JOIN property p
-        ON p.subway_station_id = s.id
-        AND p.room_id = ?
-      LEFT JOIN player pl
-        ON pl.id = p.player_id
+    SELECT
+      s.id,
+      s.order_number,
+      s.title,
+      s.buy_value,
+      NULL AS hent_value,
+      NULL AS hent_one_house_value,
+      NULL AS hent_two_house_value,
+      NULL AS hent_three_house_value,
+      NULL AS hent_four_house_value,
+      NULL AS hent_hotel_value,
+      NULL AS build_house_value,
+      NULL AS build_hotel_value,
+      NULL AS hypothec_value,
+      NULL AS pay_hypothec_value,
+      s.subdivision_id,
+      'SUBWAY_STATION' AS type,
+      p.player_id AS owner_id,
+      pl.name AS owner_name,
+      pl.pawn AS owner_pawn,
+      COALESCE(p.player_id = ?, FALSE) AS is_mine,
+      p.id AS property_id,
+      p.is_mortgaged,
+      NULL AS house_count,
+      NULL AS has_hotel
+    FROM subway_station s
+    LEFT JOIN property p
+      ON p.subway_station_id = s.id
+      AND p.room_id = ?
+    LEFT JOIN player pl
+      ON pl.id = p.player_id
 
-      ORDER BY order_number ASC;
+    ORDER BY order_number ASC;
     `,
       [playerId, roomId, playerId, roomId, playerId, roomId],
     );
@@ -242,7 +255,6 @@ export class PropertyService {
     user: AuthenticatedUserInterface,
     dto: BuildHouseDto,
   ): Promise<BaseResponse<Property>> {
-    console.log(dto)
     return this.dataSource.transaction(async (manager) => {
       const { playerId, roomId, role } = user;
 
@@ -342,6 +354,136 @@ export class PropertyService {
 
       return {
         message: 'Casa construída com sucesso!',
+        data: property,
+      };
+    });
+  }
+
+  async buildHotel(
+    user: AuthenticatedUserInterface,
+    dto: BuildHotelDto,
+  ): Promise<BaseResponse<Property>> {
+    return this.dataSource.transaction(async (manager) => {
+      const { playerId, roomId, role } = user;
+
+      if (role !== 'PLAYER' || playerId === null) {
+        throw new ForbiddenException('Apenas jogadores podem construir hotéis');
+      }
+
+      const players = await this.lockPlayers(manager, [playerId], roomId);
+      const player = players.get(playerId);
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado');
+      }
+
+      // Busca a propriedade e seu terreno
+      const targetProperty = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .innerJoinAndSelect('property.lot', 'lot')
+        .where('property.id = :propertyId', {
+          propertyId: dto.propertyId,
+        })
+        .andWhere('property.roomId = :roomId', { roomId })
+        .andWhere('property.playerId = :playerId', { playerId })
+        .getOne();
+
+      if (!targetProperty) {
+        throw new NotFoundException('Terreno não encontrado');
+      }
+
+      if (targetProperty.isMortgaged) {
+        throw new BadRequestException(
+          'Não é possível construir em um terreno hipotecado',
+        );
+      }
+
+      if (targetProperty.hasHotel) {
+        throw new BadRequestException('Este terreno já possui um hotel');
+      }
+
+      if (targetProperty.houseCount !== 4) {
+        throw new BadRequestException(
+          'É necessário possuir quatro casas neste terreno para construir um hotel',
+        );
+      }
+
+      const lot = targetProperty.lot;
+
+      // Busca todos os terrenos do mesmo grupo
+      const lots = await manager.getRepository(Lot).find({
+        where: {
+          subdivisionId: lot!.subdivisionId,
+        },
+      });
+
+      if (!lots.length) {
+        throw new BadRequestException('Grupo de terrenos inválido');
+      }
+
+      const lotIds = lots.map((item) => item.id);
+
+      // Bloqueia as propriedades do grupo para evitar construções simultâneas
+      const groupProperties = await manager
+        .getRepository(Property)
+        .createQueryBuilder('property')
+        .setLock('pessimistic_write')
+        .where('property.roomId = :roomId', { roomId })
+        .andWhere('property.lotId IN (:...lotIds)', { lotIds })
+        .orderBy('property.id', 'ASC')
+        .getMany();
+
+      // Verifica se o jogador possui todos os terrenos
+      const propertyByLot = new Map(
+        groupProperties.map((property) => [property.lotId, property]),
+      );
+
+      const ownsEntireSubdivision = lots.every((item) => {
+        const property = propertyByLot.get(item.id);
+        return property?.playerId === playerId;
+      });
+
+      if (!ownsEntireSubdivision) {
+        throw new BadRequestException(
+          'Você precisa possuir todos os terrenos deste grupo para construir um hotel',
+        );
+      }
+
+      // Todos os terrenos precisam ter quatro casas ou um hotel
+      const subdivisionIsReady = lots.every((item) => {
+        const property = propertyByLot.get(item.id);
+
+        return property && (property.hasHotel || property.houseCount === 4);
+      });
+
+      if (!subdivisionIsReady) {
+        throw new BadRequestException(
+          'Todos os terrenos do grupo precisam ter quatro casas ou um hotel',
+        );
+      }
+
+      const property = propertyByLot.get(lot!.id)!;
+
+      if (property.isMortgaged) {
+        throw new BadRequestException(
+          'Não é possível construir em um terreno hipotecado',
+        );
+      }
+
+      // Valida o saldo e paga ao banco
+      this.validateBalance(player, lot!.buildHotelValue);
+
+      await this.executeMovement(manager, lot!.buildHotelValue, player, null);
+
+      // Substitui as quatro casas pelo hotel
+      property.houseCount = 0;
+      property.hasHotel = true;
+
+      await manager.getRepository(Property).save(property);
+
+      return {
+        message: 'Hotel construído com sucesso!',
         data: property,
       };
     });

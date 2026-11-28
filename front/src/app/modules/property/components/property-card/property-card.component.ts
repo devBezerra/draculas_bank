@@ -78,4 +78,20 @@ export class PropertyCardComponent {
   protected formatCurrency(value: number): string {
     return this.currencyFormatter.format(value);
   }
+
+  protected get currentRentValue(): number | null {
+    if (this.property.has_hotel) {
+      return this.property.hent_hotel_value;
+    }
+
+    const rentValues = [
+      this.property.hent_value,
+      this.property.hent_one_house_value,
+      this.property.hent_two_house_value,
+      this.property.hent_three_house_value,
+      this.property.hent_four_house_value,
+    ];
+
+    return rentValues[this.property.house_count ?? 0] ?? null;
+  }
 }

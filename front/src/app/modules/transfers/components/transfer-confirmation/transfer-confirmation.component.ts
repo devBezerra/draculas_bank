@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { BuildHouseData } from '../../../property/interfaces/build-house-data.interface';
 import { PropertyService } from '../../../property/property.service';
+import { BuildHotelData } from '../../../property/interfaces/build-hotel-data.interface';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -42,6 +43,7 @@ export class TransferConfirmationComponent implements OnInit {
   protected player = this.playerService.player();
   protected purchase: PropertyPurchaseData | null = null;
   protected buildHouse: BuildHouseData | null = null;
+  protected buildHotel: BuildHotelData | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -59,6 +61,7 @@ export class TransferConfirmationComponent implements OnInit {
 
     this.purchase = state?.['purchase'] ?? null;
     this.buildHouse = state?.['buildHouse'] ?? null;
+    this.buildHotel = state?.['buildHotel'] ?? null;
 
     if (this.purchase) {
       this.transfer = {
@@ -76,6 +79,16 @@ export class TransferConfirmationComponent implements OnInit {
         amount: this.buildHouse.amount,
         receiverName: 'Banco',
       };
+    } else if (this.buildHotel) {
+      this.transfer = {
+        receiverId: null,
+        description: TransactionDescription.BUILDHOTEL,
+        descriptionLabel: `Construção de hotel: ${this.buildHotel.title}`,
+        amount: this.buildHotel.amount,
+        receiverName: 'Banco',
+      };
+    } else if (this.buildHotel) {
+      this.createBuildHotel();
     } else {
       this.transfer = state?.['transfer'] ?? null;
     }
@@ -90,6 +103,8 @@ export class TransferConfirmationComponent implements OnInit {
         this.createPurchase();
       } else if (this.buildHouse) {
         this.createBuildHouse();
+      } else if (this.buildHotel) {
+        this.createBuildHotel();
       } else {
         this.createTransfer();
       }
@@ -106,6 +121,11 @@ export class TransferConfirmationComponent implements OnInit {
 
     if (this.buildHouse) {
       this.confirmBuildHouse();
+      return;
+    }
+
+    if (this.buildHotel) {
+      this.confirmBuildHotel();
       return;
     }
 
@@ -217,6 +237,39 @@ export class TransferConfirmationComponent implements OnInit {
         },
         error: (error) => {
           console.error('Erro ao construir casa:', error);
+        },
+      });
+  }
+
+  private confirmBuildHotel(): void {
+    if (!this.buildHotel) return;
+
+    if (this.player && this.player.disabledPassword) {
+      this.createBuildHotel();
+      return;
+    }
+
+    this.router.navigate(['/game', this.roomId, 'confirmation-password'], {
+      state: {
+        purpose: 'BUILD_HOTEL',
+        buildHotel: this.buildHotel,
+      },
+    });
+  }
+
+  private createBuildHotel(): void {
+    if (!this.buildHotel) return;
+
+    this.propertyService
+      .buildHotel({
+        propertyId: this.buildHotel.propertyId,
+      })
+      .subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Erro ao construir hotel:', error);
         },
       });
   }

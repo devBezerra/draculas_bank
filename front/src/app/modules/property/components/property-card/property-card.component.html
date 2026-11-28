@@ -24,15 +24,16 @@
           <div class="flex items-center justify-between gap-2">
             <span
               class="text-xs"
-              [class.font-bold]="row.label === 'Aluguel'"
-              [class.text-base-content-60]="row.label !== 'Aluguel'"
+              [class.font-bold]="row.value === currentRentValue"
+              [class.text-primary]="row.value === currentRentValue"
+              [class.text-base-content-60]="row.value !== currentRentValue"
             >
               {{ row.label }}
             </span>
 
             <strong
               class="text-xs"
-              [class.text-primary]="row.label === 'Aluguel'"
+              [class.text-primary]="row.value === currentRentValue"
             >
               {{ formatCurrency(row.value) }}
             </strong>
@@ -72,9 +73,7 @@
                   class="h-6 w-6"
                 />
               </span>
-              <strong class="text-sm text-primary"
-                >Hotel construído</strong
-              >
+              <strong class="text-sm text-primary">Hotel construído</strong>
             </div>
           } @else {
             <div class="flex items-center gap-1">

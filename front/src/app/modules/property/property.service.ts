@@ -5,6 +5,11 @@ import { environment } from '../../../environments/environments';
 interface BuildHouseDto {
   propertyId: number;
 }
+
+interface BuildHotelDto {
+  propertyId: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -22,5 +27,9 @@ export class PropertyService {
 
   buildHouse(dto: BuildHouseDto) {
     return this.http.post(`${this.url}/build-house`, dto);
+  }
+
+  buildHotel(dto: BuildHotelDto) {
+    return this.http.post(`${this.url}/build-hotel`, dto);
   }
 }

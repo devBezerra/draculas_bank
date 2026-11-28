@@ -50,20 +50,6 @@ export class MyPropertiesComponent {
         } as any,
       },
       {
-        description: 'Pagar Hipoteca',
-        icon: 'shopping-cart',
-        path: `/game/${this.roomId}/transfers/confirm`,
-        disabled: !!property.owner_id,
-        state: {
-          purchase: {
-            propertyId: property.id,
-            type: property.type,
-            title: property.title,
-            buyValue: property.buy_value,
-          },
-        } as any,
-      },
-      {
         description: 'Construir Casa',
         icon: 'house',
         path: `/game/${this.roomId}/transfers/confirm`,
@@ -77,6 +63,23 @@ export class MyPropertiesComponent {
             propertyId: property.property_id,
             title: property.title,
             amount: property.build_house_value,
+          },
+        } as any,
+      },
+      {
+        description: 'Construir hotel',
+        icon: 'hotel',
+        path: `/game/${this.roomId}/transfers/confirm`,
+        disabled:
+          property.type !== 'LOT' ||
+          !!property.has_hotel ||
+          property.house_count !== 4 ||
+          !!property.is_mortgaged,
+        state: {
+          buildHotel: {
+            propertyId: property.property_id,
+            title: property.title,
+            amount: property.build_hotel_value,
           },
         } as any,
       },
