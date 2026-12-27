@@ -26,7 +26,9 @@ export class RoomController {
 
   @UseGuards(JwtAuthGuard, RoleGuard)
   @Get('room')
-  async findOne(@Req() req: AuthenticatedRequestInterface): Promise<Room> {
+  async findOne(
+    @Req() req: AuthenticatedRequestInterface,
+  ): Promise<BaseResponse<Room>> {
     return await this.service.findOne(req.user.roomId);
   }
 }

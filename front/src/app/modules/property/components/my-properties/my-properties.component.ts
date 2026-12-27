@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
 import { PropertyService } from '../../property.service';
@@ -8,6 +8,7 @@ import { BoardItemInterface } from '../../interfaces/board-item.interface';
 import { ShortcutInterface } from '../../../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../../../game/components/shortcut-button/shortcut-button.component';
 import { ConstructionAction } from '../../interfaces/construction-action.interface';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'sb-my-properties',
@@ -18,6 +19,9 @@ import { ConstructionAction } from '../../interfaces/construction-action.interfa
 export class MyPropertiesComponent {
   protected roomId!: number;
   protected properties: any[] = [];
+  protected loading: boolean = false;
+  private destroyRef = inject(DestroyRef);
+
   getPropertyColor = getPropertyColor;
 
   protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
@@ -130,13 +134,19 @@ export class MyPropertiesComponent {
   }
 
   private getMyProperties(): void {
-    this.propertyService.findMyProperties().subscribe({
-      next: (response) => {
-        this.properties = response;
-      },
-      error: (error) => {
-        console.log('Não foi possível encontrar os jogadores', error);
-      },
-    });
+    this.loading = true;
+
+    this.propertyService
+      .findMyProperties()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.properties = response;
+          this.loading = false;
+        },
+        error: () => {
+          this.loading = false;
+        },
+      });
   }
 }

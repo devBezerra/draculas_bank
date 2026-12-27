@@ -30,7 +30,7 @@ export class RoomService {
     };
   }
 
-  async findOne(id: number): Promise<Room> {
+  async findOne(id: number): Promise<BaseResponse<Room>> {
     const data = await this.repository.findOneOrFail({
       where: { id },
       relations: {
@@ -38,7 +38,10 @@ export class RoomService {
       },
     });
 
-    return data;
+    return {
+      message: '',
+      data,
+    };
   }
 
   async create(dto: CreateRoomDto): Promise<BaseResponse<CreateRoomResponse>> {

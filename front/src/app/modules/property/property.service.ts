@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environments';
+import { BuyPropertyDto } from '../transfers/transfers.service';
 interface ConstructionOperationDto {
   propertyId: number;
 }
@@ -35,5 +36,9 @@ export class PropertyService {
 
   sellHotel(dto: ConstructionOperationDto) {
     return this.http.post(`${this.url}/sell-hotel`, dto);
+  }
+
+  buyProperty(dto: BuyPropertyDto): Observable<any> {
+    return this.http.post(`${this.url}/buy-property`, dto);
   }
 }

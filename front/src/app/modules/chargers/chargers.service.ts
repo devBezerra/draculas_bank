@@ -16,14 +16,14 @@ export interface CreateChargerDto {
 export class ChargersService {
   private readonly http = inject(HttpClient);
 
-  private readonly url = `${environment.apiUrl}/transactions`;
+  private readonly url = `${environment.apiUrl}/charges`;
 
   createCharge(dto: CreateChargerDto): Observable<any> {
     return this.http.post(`${this.url}/charges`, dto);
   }
 
   findPlayerChargerPendent(): Observable<any> {
-    return this.http.get(`${this.url}/myPendingChargers`);
+    return this.http.get(`${this.url}/my-pending-chargers`);
   }
 
   approveCharger(id: number): Observable<any> {

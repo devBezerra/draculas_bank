@@ -43,11 +43,11 @@ export class PlayersService {
   }
 
   findRoomPlayers(): Observable<any> {
-    return this.http.get(`${this.url}/roomPlayers`);
+    return this.http.get(`${this.url}/room-players`);
   }
 
   validatePassword(password: string): Observable<any> {
-    return this.http.patch(`${this.url}/validatePassword`, { password });
+    return this.http.patch(`${this.url}/validate-password`, { password });
   }
 
   updatePlayer(player: Partial<PlayerInterface>): void {
@@ -65,7 +65,7 @@ export class PlayersService {
     disabledPassword: boolean,
     password?: string,
   ): Observable<void> {
-    return this.http.patch<void>(`${this.url}/disabledPassword`, {
+    return this.http.patch<void>(`${this.url}/disabled-password`, {
       disabledPassword,
       password,
     });

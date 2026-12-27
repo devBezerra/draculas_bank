@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BackArrowComponent } from '../../shared/components/back-arrow/back-arrow.component';
 import { BoardItemInterface } from './interfaces/board-item.interface';
@@ -7,9 +7,11 @@ import { PropertyCardComponent } from './components/property-card/property-card.
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
 import { ShortcutButtonComponent } from '../game/components/shortcut-button/shortcut-button.component';
 import { getHentValue } from '../../shared/helpers/pay-hent.helper';
-import { TransactionDescription } from '@draculas-bank/shared';
+import { PropertyType, TransactionDescription } from '@draculas-bank/shared';
 import { PlayersService } from '../player/player.service';
 import { getPropertyColor } from '../../shared/helpers/property-color.helper';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { getSubwayStationHentValue } from '../../shared/helpers/pay-subway-hent.helper';
 
 @Component({
   selector: 'sb-properties',
@@ -22,6 +24,7 @@ export class PropertiesComponent {
   protected properties: BoardItemInterface[] = [];
   private player = this.playerService.player();
   getPropertyColor = getPropertyColor;
+  private destroyRef = inject(DestroyRef);
 
   protected getShortcuts(property: BoardItemInterface): ShortcutInterface[] {
     return [
@@ -43,10 +46,16 @@ export class PropertiesComponent {
         description: 'Pagar Aluguel',
         icon: 'money',
         path: `/game/${this.roomId}/transfers/confirm`,
-        disabled: !property.owner_id || property.owner_id === this.player!.id,
+        disabled:
+          !property.owner_id ||
+          property.owner_id === this.player!.id ||
+          property.type === PropertyType.COMPANY,
         state: {
           transfer: {
-            amount: getHentValue(property),
+            amount:
+              property.type === PropertyType.SUBWAY_STATION
+                ? getSubwayStationHentValue(property, this.properties)
+                : getHentValue(property),
             receiverId: property.owner_id,
             description: TransactionDescription.HENT,
             descriptionLabel: 'Aluguel',
@@ -67,13 +76,13 @@ export class PropertiesComponent {
   }
 
   private getProperties(): void {
-    this.propertyService.findAll().subscribe({
-      next: (response) => {
-        this.properties = response;
-      },
-      error: (error) => {
-        console.log('Não foi possível encontrar os jogadores', error);
-      },
-    });
+    this.propertyService
+      .findAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.properties = response;
+        },
+      });
   }
 }

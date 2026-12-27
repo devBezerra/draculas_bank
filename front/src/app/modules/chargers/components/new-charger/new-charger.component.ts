@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -8,6 +8,7 @@ import { PlayerInterface } from '../../../player/interfaces/player.interface';
 import { reasons } from '../../../../shared/constants/transfer-default-reasons';
 import { TransferRecipient } from '../../../transfers/interfaces/transfer-recipient.interface';
 import { TransactionDescription } from '@draculas-bank/shared';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'new-charger',
@@ -35,6 +36,8 @@ export class NewChargerComponent {
     amount: [null as number | null, [Validators.required, Validators.min(1)]],
   });
 
+  private destroyRef = inject(DestroyRef);
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly formBuilder: FormBuilder,
@@ -43,22 +46,27 @@ export class NewChargerComponent {
   ) {
     this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
 
-    this.form.controls.description.valueChanges.subscribe((description) => {
-      this.onReasonChange(description as TransactionDescription | null);
-    });
+    this.form.controls.description.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((description) => {
+        this.onReasonChange(description as TransactionDescription | null);
+      });
 
     this.findPlayers();
   }
 
   private findPlayers(): void {
-    this.playersService.findRoomPlayers().subscribe({
-      next: (response) => {
-        this.loadRecipients(response);
-      },
-      error: (error) => {
-        console.error('Erro ao procurar os players:', error);
-      },
-    });
+    this.playersService
+      .findRoomPlayers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.loadRecipients(response);
+        },
+        error: (error) => {
+          console.error('Erro ao procurar os players:', error);
+        },
+      });
   }
 
   private loadRecipients(players: PlayerInterface[]): void {

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { BackArrowComponent } from '../../shared/components/back-arrow/back-arrow.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShortcutInterface } from '../../shared/interfaces/shortcut-button.interface';
@@ -9,6 +9,7 @@ import { TransactionInterface } from '../transfers/interfaces/transaction.interf
 import { PlayersService } from '../player/player.service';
 import { SuccessModalComponent } from '../../shared/components/success-modal-check-modal/success-modal-check-modal.component';
 import { TransactionDescription } from '@draculas-bank/shared';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'chargers',
@@ -21,6 +22,7 @@ export class ChargersComponent {
   protected shortcuts: ShortcutInterface[] = [];
   protected pendentChargers: TransactionInterface[] = [];
   protected showSuccessModal = false;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -56,7 +58,9 @@ export class ChargersComponent {
   }
 
   private getPendentChargers(): void {
-    this.chargersService.findPlayerChargerPendent().subscribe({
+    this.chargersService.findPlayerChargerPendent()
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
       next: (response) => {
         this.pendentChargers = response;
       },
@@ -98,7 +102,9 @@ export class ChargersComponent {
         ? this.chargersService.approveCharger(chargerId)
         : this.chargersService.rejectCharger(chargerId);
 
-    request.subscribe({
+    request
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
       next: () => {
         this.showSuccessModal = true;
         this.getPendentChargers();

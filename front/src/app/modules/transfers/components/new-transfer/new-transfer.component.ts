@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -9,6 +9,7 @@ import { TransferRecipient } from '../../interfaces/transfer-recipient.interface
 import { reasons } from '../../../../shared/constants/transfer-default-reasons';
 import { TransferConfirmDto } from '../../transfers.service';
 import { TransactionDescription } from '@draculas-bank/shared';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'new-transfer',
@@ -20,6 +21,7 @@ export class NewTransferComponent {
   protected roomId!: number;
   protected reasons = reasons;
   private player = this.playersService.player();
+  private destroyRef = inject(DestroyRef);
 
   protected recipients: TransferRecipient[] = [
     {
@@ -45,25 +47,30 @@ export class NewTransferComponent {
   ) {
     this.roomId = Number(this.route.snapshot.paramMap.get('roomId'));
 
-    this.form.controls.description.valueChanges.subscribe((description) => {
-      this.onReasonChange(description as TransactionDescription | null);
-    });
+    this.form.controls.description.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((description) => {
+        this.onReasonChange(description as TransactionDescription | null);
+      });
 
     this.findPlayers();
   }
 
   private findPlayers(): void {
-    this.playersService.findRoomPlayers().subscribe({
-      next: (response) => {
-        const otherPlayers = response.filter(
-          (player: PlayerInterface) => player.id !== this.player!.id,
-        );
-        this.loadRecipients(otherPlayers);
-      },
-      error: (error) => {
-        console.error('Erro ao procurar os players:', error);
-      },
-    });
+    this.playersService
+      .findRoomPlayers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          const otherPlayers = response.filter(
+            (player: PlayerInterface) => player.id !== this.player!.id,
+          );
+          this.loadRecipients(otherPlayers);
+        },
+        error: (error) => {
+          console.error('Erro ao procurar os players:', error);
+        },
+      });
   }
 
   onAmountInput(event: Event): void {

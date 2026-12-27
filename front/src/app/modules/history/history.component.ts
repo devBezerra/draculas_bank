@@ -1,7 +1,9 @@
 import {
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -14,6 +16,7 @@ import { getTransferReasonLabel } from '../../shared/helpers/transfer-reason.hel
 import { ActivatedRoute } from '@angular/router';
 import { BackArrowComponent } from '../../shared/components/back-arrow/back-arrow.component';
 import { PlayersService } from '../player/player.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 Chart.register(...registerables);
 
 @Component({
@@ -42,6 +45,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly limit = 10;
 
   private observer?: IntersectionObserver;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly transfersService: TransfersService,
@@ -89,24 +93,27 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.loading = true;
 
-    this.transfersService.getPlayerHistory(this.limit, this.page).subscribe({
-      next: (response) => {
-        const newTransactions = response.data;
+    this.transfersService
+      .getPlayerHistory(this.limit, this.page)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          const newTransactions = response.data;
 
-        this.transactions = [...this.transactions, ...newTransactions];
+          this.transactions = [...this.transactions, ...newTransactions];
 
-        this.hasMore = newTransactions.length === this.limit;
+          this.hasMore = newTransactions.length === this.limit;
 
-        this.page++;
-        this.loading = false;
+          this.page++;
+          this.loading = false;
 
-        this.updateBalanceChart();
-      },  
-      error: (error) => {
-        console.error('Erro ao buscar histórico:', error);
-        this.loading = false;
-      },
-    });
+          this.updateBalanceChart();
+        },
+        error: (error) => {
+          console.error('Erro ao buscar histórico:', error);
+          this.loading = false;
+        },
+      });
   }
 
   private updateBalanceChart(): void {

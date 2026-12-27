@@ -30,10 +30,10 @@ export interface BuyPropertyDto {
 export class TransfersService {
   private readonly http = inject(HttpClient);
 
-  private readonly url = `${environment.apiUrl}/transactions`;
+  private readonly url = `${environment.apiUrl}/transfers`;
 
   create(dto: CreateTransferDto): Observable<any> {
-    return this.http.post(`${this.url}/transfers`, dto);
+    return this.http.post(`${this.url}`, dto);
   }
 
   getPlayerHistory(
@@ -53,9 +53,5 @@ export class TransfersService {
     return this.http.get<any>(`${this.url}/player`, {
       params,
     });
-  }
-
-  buyProperty(dto: BuyPropertyDto): Observable<any> {
-    return this.http.post(`${this.url}/buyProperty`, dto);
   }
 }

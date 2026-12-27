@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { BackArrowComponent } from '../../../../shared/components/back-arrow/back-arrow.component';
@@ -18,6 +18,7 @@ import {
   ConstructionAction,
   ConstructionActionType,
 } from '../../../property/interfaces/construction-action.interface';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface TransferConfirmationData {
   receiverId: number | null;
@@ -30,12 +31,7 @@ interface TransferConfirmationData {
 @Component({
   selector: 'transfer-confirmation',
   standalone: true,
-  imports: [
-    BackArrowComponent,
-    SuccessModalComponent,
-    FormsModule,
-    DecimalPipe,
-  ],
+  imports: [BackArrowComponent, SuccessModalComponent, FormsModule],
   templateUrl: './transfer-confirmation.component.html',
 })
 export class TransferConfirmationComponent implements OnInit {
@@ -45,6 +41,7 @@ export class TransferConfirmationComponent implements OnInit {
   protected player = this.playerService.player();
   protected purchase: PropertyPurchaseData | null = null;
   protected constructionAction: ConstructionAction | null = null;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -135,14 +132,17 @@ export class TransferConfirmationComponent implements OnInit {
     };
 
     if (this.player.disabledPassword) {
-      this.transfersService.create(dto).subscribe({
-        next: () => {
-          this.showSuccessModal = true;
-        },
-        error: (error) => {
-          console.error('Erro ao criar transferência:', error);
-        },
-      });
+      this.transfersService
+        .create(dto)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.showSuccessModal = true;
+          },
+          error: (error) => {
+            console.error('Erro ao criar transferência:', error);
+          },
+        });
 
       return;
     }
@@ -153,14 +153,17 @@ export class TransferConfirmationComponent implements OnInit {
   }
 
   private createTransfer(): void {
-    this.transfersService.create(this.transfer!).subscribe({
-      next: () => {
-        this.showSuccessModal = true;
-      },
-      error: (error) => {
-        console.error('Erro ao criar jogador:', error);
-      },
-    });
+    this.transfersService
+      .create(this.transfer!)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Erro ao criar jogador:', error);
+        },
+      });
   }
 
   closeSuccessModal(): void {
@@ -197,14 +200,17 @@ export class TransferConfirmationComponent implements OnInit {
       type: this.purchase.type,
     };
 
-    this.transfersService.buyProperty(dto).subscribe({
-      next: () => {
-        this.showSuccessModal = true;
-      },
-      error: (error) => {
-        console.error('Erro ao comprar propriedade:', error);
-      },
-    });
+    this.propertyService
+      .buyProperty(dto)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Erro ao comprar propriedade:', error);
+        },
+      });
   }
 
   private confirmConstructionAction(): void {
@@ -235,14 +241,16 @@ export class TransferConfirmationComponent implements OnInit {
       SELL_HOTEL: () => this.propertyService.sellHotel({ propertyId }),
     };
 
-    actions[type]().subscribe({
-      next: () => {
-        this.showSuccessModal = true;
-      },
-      error: (error) => {
-        console.error('Erro na operação de construção:', error);
-      },
-    });
+    actions[type]()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Erro na operação de construção:', error);
+        },
+      });
   }
 
   protected get confirmationTitle(): string {

@@ -31,7 +31,7 @@ export class PlayerController {
     return await this.service.enterRoom(dto);
   }
 
-  @Patch('changePassword')
+  @Patch('change-password')
   @Roles('HOST')
   async changePassword(
     @Body() dto: { id: number; newPassword: string },
@@ -46,7 +46,7 @@ export class PlayerController {
     return await this.service.getMe(req.user);
   }
 
-  @Get('roomPlayers')
+  @Get('room-players')
   @UseGuards(JwtAuthGuard)
   async findRoomPlayers(
     @Req() req: AuthenticatedRequestInterface,
@@ -54,7 +54,7 @@ export class PlayerController {
     return await this.service.findRoomPlayers(req.user);
   }
 
-  @Patch('validatePassword')
+  @Patch('validate-password')
   @UseGuards(JwtAuthGuard)
   async validatePassword(
     @Req() req: AuthenticatedRequestInterface,
@@ -63,7 +63,7 @@ export class PlayerController {
     return await this.service.validatePassword(req.user, dto.password);
   }
 
-  @Patch('disabledPassword')
+  @Patch('disabled-password')
   @UseGuards(JwtAuthGuard)
   async updateDisabledPassword(
     @Req() req: AuthenticatedRequestInterface,

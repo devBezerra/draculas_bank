@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Player } from './entities/player.entity';
 import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
 import { CreatePlayerDto } from './dtos/create-player.dto';
@@ -27,56 +27,15 @@ export class PlayerService {
   async enterRoom(
     dto: CreatePlayerDto,
   ): Promise<BaseResponse<EnterRoomResponse>> {
-    const { name, roomId, password, pawn } = dto;
-
-    const existingPlayer = await this.repository
-      .createQueryBuilder('player')
-      .addSelect('player.password')
-      .where('player.name = :name', { name })
-      .andWhere('player.roomId = :roomId', { roomId })
-      .getOne();
-
-    let player: Player;
-    let message: string;
-
-    if (existingPlayer) {
-      const isValid = await existingPlayer.validatePassword(password);
-
-      if (!isValid) {
-        throw new UnauthorizedException('Nome ou senha inválidos');
-      }
-
-      player = existingPlayer;
-      message = 'Bem-vindo de volta!';
-    } else {
-      const otherPlayers = await this.repository.find({
-        where: { roomId, pawn },
-      });
-
-      if (otherPlayers.length) {
-        console.log(otherPlayers);
-        throw new UnauthorizedException('Já existe outro player com esse peão');
-      }
-
-      player = this.repository.create({
-        name,
-        roomId,
-        password: await bcrypt.hash(password, 10),
-        pawn,
-      });
-
-      player = await this.repository.save(player);
-      message = 'Jogador criado com sucesso!';
-    }
-
+    const { player, message } = await this.validateCreatePlayer(dto);
     const { access_token } = await this.authService.generateToken(player);
 
-    const { password: _, ...playerData } = player;
+    const playerData = this.removePasswordData(player);
 
     return {
       message,
       data: {
-        player: playerData,
+        player: playerData as Player,
         access_token,
       },
     };
@@ -102,13 +61,13 @@ export class PlayerService {
 
     const updatedPlayer = await this.repository.save(player);
 
-    const { password: _, ...playerData } = updatedPlayer;
+    const playerData = this.removePasswordData(updatedPlayer);
 
     const { access_token } = await this.authService.generateToken(player);
 
     return {
       message: 'Senha alterada com sucesso!',
-      data: { player: playerData, access_token },
+      data: { player: playerData as Player, access_token },
     };
   }
 
@@ -186,5 +145,84 @@ export class PlayerService {
     player.disabledPassword = dto.disabledPassword;
 
     await this.repository.save(player);
+  }
+
+  async validateCreatePlayer(dto: CreatePlayerDto): Promise<{
+    player: Player;
+    message: string;
+  }> {
+    const { name, roomId, password, pawn } = dto;
+    let player: Player;
+    let message: string;
+
+    const existingPlayer = await this.repository
+      .createQueryBuilder('player')
+      .addSelect('player.password')
+      .where('player.name = :name', { name })
+      .andWhere('player.roomId = :roomId', { roomId })
+      .getOne();
+
+    if (existingPlayer) {
+      const isValid = await existingPlayer.validatePassword(password);
+
+      if (!isValid) {
+        throw new UnauthorizedException('Nome ou senha inválidos');
+      }
+
+      player = existingPlayer;
+      message = 'Bem-vindo de volta!';
+    } else {
+      const otherPlayers = await this.repository.find({
+        where: { roomId, pawn },
+      });
+
+      if (otherPlayers.length) {
+        throw new UnauthorizedException('Já existe outro player com esse peão');
+      }
+
+      player = this.repository.create({
+        name,
+        roomId,
+        password: await bcrypt.hash(password, 10),
+        pawn,
+      });
+
+      player = await this.repository.save(player);
+      message = 'Jogador criado com sucesso!';
+    }
+
+    return { player, message };
+  }
+
+  private removePasswordData(player: Player): Partial<Player> {
+    const { password: _, ...playerData } = player;
+    return playerData;
+  }
+
+  async lockPlayers(
+    manager: EntityManager,
+    playerIds: Array<number | null>,
+    roomId: number,
+  ): Promise<Map<number, Player>> {
+    const ids = [
+      ...new Set(playerIds.filter((id): id is number => id !== null)),
+    ].sort((a, b) => a - b);
+
+    const players = new Map<number, Player>();
+    for (const id of ids) {
+      const player = await manager
+        .getRepository(Player)
+        .createQueryBuilder('player')
+        .innerJoin('player.room', 'room')
+        .where('player.id = :id', { id })
+        .andWhere('room.id = :roomId', { roomId })
+        .setLock('pessimistic_write')
+        .getOne();
+
+      if (player) {
+        players.set(player.id, player);
+      }
+    }
+    return players;
   }
 }

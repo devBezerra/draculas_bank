@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { PlayersService } from '../player/player.service';
 import { ShortcutMenuComponent } from './components/shortcut-menu/shortcut-menu.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlayerInterface } from '../player/interfaces/player.interface';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'sb-game',
@@ -16,6 +17,7 @@ export class GameComponent {
   protected historyPath!: string;
   protected myPropertiesPath!: string;
   player!: PlayerInterface;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -28,14 +30,17 @@ export class GameComponent {
   }
 
   private getMe() {
-    this.playerService.getMe().subscribe({
-      next: (response) => {
-        this.player = response;
-      },
-      error: (error) => {
-        console.error('Erro ao procurar o jogador:', error);
-      },
-    });
+    this.playerService
+      .getMe()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.player = response;
+        },
+        error: (error) => {
+          console.error('Erro ao procurar o jogador:', error);
+        },
+      });
   }
 
   protected onDisabledPasswordChange(event: Event): void {
@@ -56,15 +61,18 @@ export class GameComponent {
   }
 
   protected updateDisabledPassword(disabledPassword: boolean): void {
-    this.playerService.updateDisabledPassword(disabledPassword).subscribe({
-      next: () => {
-        this.playerService.updatePlayer({
-          disabledPassword,
-        });
-      },
-      error: (error) => {
-        console.error('Erro ao atualizar configuração de senha:', error);
-      },
-    });
+    this.playerService
+      .updateDisabledPassword(disabledPassword)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.playerService.updatePlayer({
+            disabledPassword,
+          });
+        },
+        error: (error) => {
+          console.error('Erro ao atualizar configuração de senha:', error);
+        },
+      });
   }
 }

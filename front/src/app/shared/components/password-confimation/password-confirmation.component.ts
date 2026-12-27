@@ -1,13 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BackArrowComponent } from '../back-arrow/back-arrow.component';
 import { CreateTransferDto } from '../../../modules/transfers/transfers.service';
 import { PlayersService } from '../../../modules/player/player.service';
 import { ChargersService } from '../../../modules/chargers/chargers.service';
 import { PropertyPurchaseData } from '../../../modules/property/interfaces/property-purchase-data.interface';
-import { BuildHouseData } from '../../../modules/property/interfaces/build-house-data.interface';
-import { BuildHotelData } from '../../../modules/property/interfaces/build-hotel-data.interface';
 import { ConstructionAction } from '../../../modules/property/interfaces/construction-action.interface';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'sb-password-confirmation',
@@ -25,6 +24,7 @@ export class PasswordConfirmationComponent implements OnInit {
   protected chargerId: number | null = null;
   protected chargerAction: 'APPROVE' | 'REJECT' | null = null;
   protected purchase: PropertyPurchaseData | null = null;
+  private destroyRef = inject(DestroyRef);
 
   protected readonly passwordLength = 4;
 
@@ -71,18 +71,21 @@ export class PasswordConfirmationComponent implements OnInit {
     if (!this.isPasswordComplete) return;
 
     if (this.purpose === 'DISABLE_PASSWORD') {
-      this.playerService.updateDisabledPassword(true, password).subscribe({
-        next: () => {
-          this.playerService.updatePlayer({
-            disabledPassword: true,
-          });
+      this.playerService
+        .updateDisabledPassword(true, password)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.playerService.updatePlayer({
+              disabledPassword: true,
+            });
 
-          this.router.navigateByUrl(this.returnUrl ?? `/game/${this.roomId}`);
-        },
-        error: (error) => {
-          console.error('Erro ao desabilitar senha:', error);
-        },
-      });
+            this.router.navigateByUrl(this.returnUrl ?? `/game/${this.roomId}`);
+          },
+          error: (error) => {
+            console.error('Erro ao desabilitar senha:', error);
+          },
+        });
 
       return;
     }
@@ -95,7 +98,7 @@ export class PasswordConfirmationComponent implements OnInit {
           ? this.chargersService.approveCharger(this.chargerId)
           : this.chargersService.rejectCharger(this.chargerId);
 
-      request.subscribe({
+      request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => {
           this.router.navigateByUrl(
             this.returnUrl ?? `/game/${this.roomId}/chargers`,
@@ -110,38 +113,71 @@ export class PasswordConfirmationComponent implements OnInit {
     }
 
     if (this.purpose === 'CONSTRUCTION_ACTION') {
-      this.playerService.validatePassword(password).subscribe({
-        next: () => {
-          this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
-            state: {
-              constructionAction: this.constructionAction,
-              passwordConfirmed: true,
-            },
-          });
-        },
-        error: (error) => {
-          console.error('Senha inválida:', error);
-        },
-      });
+      this.playerService
+        .validatePassword(password)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.router.navigate(
+              ['/game', this.roomId, 'transfers', 'confirm'],
+              {
+                state: {
+                  constructionAction: this.constructionAction,
+                  passwordConfirmed: true,
+                },
+              },
+            );
+          },
+          error: (error) => {
+            console.error('Senha inválida:', error);
+          },
+        });
+
+      return;
+    }
+
+    if (this.purchase) {
+      this.playerService
+        .validatePassword(password)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.router.navigate(
+              ['/game', this.roomId, 'transfers', 'confirm'],
+              {
+                state: {
+                  purchase: this.purchase,
+                  passwordConfirmed: true,
+                },
+              },
+            );
+          },
+          error: (error) => {
+            console.error('Erro ao confirmar senha:', error);
+          },
+        });
 
       return;
     }
 
     if (!this.dto) return;
 
-    this.playerService.validatePassword(password).subscribe({
-      next: () => {
-        this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
-          state: {
-            transfer: this.dto,
-            passwordConfirmed: true,
-          },
-        });
-      },
-      error: (error) => {
-        console.error('Erro ao confirmar senha:', error);
-      },
-    });
+    this.playerService
+      .validatePassword(password)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/game', this.roomId, 'transfers', 'confirm'], {
+            state: {
+              transfer: this.dto,
+              passwordConfirmed: true,
+            },
+          });
+        },
+        error: (error) => {
+          console.error('Erro ao confirmar senha:', error);
+        },
+      });
   }
   protected get isPasswordComplete(): boolean {
     return this.password.length === this.passwordLength;

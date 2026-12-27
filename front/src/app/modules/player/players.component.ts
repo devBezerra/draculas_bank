@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PlayerInterface } from './interfaces/player.interface';
 import { PlayersService } from './player.service';
 import { BackArrowComponent } from '../../shared/components/back-arrow/back-arrow.component';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'sb-players',
@@ -13,6 +14,7 @@ import { BackArrowComponent } from '../../shared/components/back-arrow/back-arro
 export class PlayersComponent {
   protected roomId!: number;
   protected players!: PlayerInterface[];
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -23,13 +25,13 @@ export class PlayersComponent {
   }
 
   private getPlayers(): void {
-    this.playersService.findRoomPlayers().subscribe({
-      next: (response) => {
-        this.players = response;
-      },
-      error: (error) => {
-        console.log('Não foi possível encontrar os jogadores', error);
-      },
-    });
+    this.playersService
+      .findRoomPlayers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.players = response;
+        },
+      });
   }
 }

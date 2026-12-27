@@ -5,6 +5,9 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import type { AuthenticatedRequestInterface } from 'src/auth/interfaces/authenticated-request.interface';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { PropertyConstructionOperationDto } from './dto/property-construction-operation.dto';
+import { BuyPropertyDto } from './dto/buy-property.dto';
+import { BaseResponse } from 'src/shared/interfaces/base-response.interface';
+import { Transaction } from '../transfer/entities/transaction.entity';
 
 @Controller('property')
 @UseGuards(JwtAuthGuard)
@@ -22,7 +25,7 @@ export class PropertyController {
   async findMyProperties(
     @Req() req: AuthenticatedRequestInterface,
   ): Promise<BoardItemInterface[]> {
-    return this.service.findMyProperties(req.user.roomId!, req.user.playerId!);
+    return this.service.findMyProperties(req.user.roomId, req.user.playerId!);
   }
 
   @Post('build-house')
@@ -60,5 +63,14 @@ export class PropertyController {
     @Body() dto: PropertyConstructionOperationDto,
   ) {
     return this.service.sellHotel(req.user, dto);
+  }
+
+  @Post('buy-property')
+  @Roles('PLAYER')
+  async buyProperty(
+    @Req() req: AuthenticatedRequestInterface,
+    @Body() dto: BuyPropertyDto,
+  ): Promise<BaseResponse<Transaction>> {
+    return await this.service.buyProperty(req.user, dto);
   }
 }
